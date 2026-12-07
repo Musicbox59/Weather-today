@@ -1565,11 +1565,11 @@ const SLEDDER_SVG = ([jac, pants]) => '<g class="ride">' + SLED()
   + `<path d="M-5 -4 Q-5.2 -9.5 -2.2 -10 Q0.2 -9.6 -0.6 -4 Z" fill="${jac}"/><path d="M-1.6 -8.2 L3.2 -5.2" stroke="${jac}" stroke-width="1.6" stroke-linecap="round"/><circle cx="3.4" cy="-5" r=".8" fill="#f2c9a0"/>`
   + `<path class="scarf" d="M-3.6 -9.6 Q-7 -10.8 -10 -9.4 Q-7 -9 -3.4 -8.8 Z" fill="#ffd34d"/><path d="M-4.6 -9.6 L-0.6 -9.6" stroke="#ffd34d" stroke-width="1.2"/>`
   + `<circle cx="-2.2" cy="-12" r="2.4" fill="#f2c9a0"/><circle cx="-1.2" cy="-12.3" r=".35" fill="#222"/><path d="M-4.7 -12.6 Q-4.4 -15.6 -2 -15.4 Q0.2 -15.2 0.2 -12.6 Z" fill="${jac}"/><circle cx="-2.6" cy="-15.8" r="1" fill="#fff"/></g>`
-  + '<g class="walk">' + SLED(-16) + '<path d="M-6.4 -2.8 Q-3.5 -5.5 -1.4 -6.8" stroke="#7a5a32" stroke-width=".45" fill="none"/>'
+  + '<g class="walk"><g class="wsled">' + SLED() + '</g><path class="rope" d="" stroke="#7a5a32" stroke-width=".55" fill="none"/><g class="wkid">'
   + `<g class="la" stroke="${pants}" stroke-width="1.8" stroke-linecap="round"><path d="M0 -5 L-1.6 0 M1 -5 L2.4 0"/></g><g class="lb" stroke="${pants}" stroke-width="1.8" stroke-linecap="round"><path d="M0 -5 L0.8 0 M1 -5 L0.2 0"/></g>`
   + `<path d="M-1.4 -5 Q-1.8 -10.4 0.6 -10.6 Q2.8 -10.4 2.4 -5 Z" fill="${jac}"/><path d="M0 -8.6 L-1.6 -6.8" stroke="${jac}" stroke-width="1.5" stroke-linecap="round"/>`
   + `<path d="M-0.6 -10.2 L2 -10.2" stroke="#ffd34d" stroke-width="1.2"/><circle cx="0.6" cy="-12.6" r="2.3" fill="#f2c9a0"/><circle cx="1.8" cy="-12.9" r=".35" fill="#222"/>`
-  + `<path d="M-1.7 -13.2 Q-1.5 -16 0.8 -15.9 Q3 -15.7 2.9 -13.2 Z" fill="${jac}"/><circle cx="0.4" cy="-16.3" r="1" fill="#fff"/></g>`;
+  + `<path d="M-1.7 -13.2 Q-1.5 -16 0.8 -15.9 Q3 -15.7 2.9 -13.2 Z" fill="${jac}"/><circle cx="0.4" cy="-16.3" r="1" fill="#fff"/></g></g>`;
 function crittersHTML(ptsAll, colW, n) {
   let out = '<g class="critters" aria-hidden="true">';
   ptsAll.forEach((pts, si) => {
@@ -1649,11 +1649,20 @@ function critterFrame(now, dt, still) {
           if ((Z.x - Z.top) * Z.dir <= 0) { Z.x = Z.top; Z.mode = 'top'; Z.until = now + 1200 + Math.random() * 1600; }
         }
       }
-      const walking = Z.mode === 'walk' && !still, c0 = Math.max(0, Math.min(L, Z.x));
-      const p = trk.getPointAtLength(c0), q = trk.getPointAtLength(Math.min(L, c0 + 2)), p0 = trk.getPointAtLength(Math.max(0, c0 - 2));
-      const a = Math.atan2(q.y - p0.y, q.x - p0.x) * 180 / Math.PI;
-      c.setAttribute('transform', walking ? `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${-Z.dir * 1.25} 1.25)`
-        : `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(${Z.dir * 1.25} 1.25)`);
+      const walking = Z.mode === 'walk' && !still, c0 = Math.max(0, Math.min(L, Z.x)), K = 1.25;
+      const ang = l => { const q = trk.getPointAtLength(Math.min(L, l + 2)), p0 = trk.getPointAtLength(Math.max(0, l - 2)); return Math.atan2(q.y - p0.y, q.x - p0.x); };
+      const p = trk.getPointAtLength(c0), a = ang(c0);
+      c.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+      const ride = c.querySelector('.ride'), kid = c.querySelector('.wkid'), sled = c.querySelector('.wsled'), rope = c.querySelector('.rope');
+      if (walking) {
+        // Kind aufrecht in Gehrichtung; Schlitten ein Stück hangabwärts dahinter, mit der Neigung an dieser Stelle, Spitze zum Kind
+        kid.setAttribute('transform', `scale(${-Z.dir * K} ${K})`);
+        const ls = Math.max(0, Math.min(L, c0 + Z.dir * 20)), ps = trk.getPointAtLength(ls), as = ang(ls), sx = -Z.dir * K;
+        sled.setAttribute('transform', `translate(${(ps.x - p.x).toFixed(1)} ${(ps.y - p.y).toFixed(1)}) rotate(${(as * 180 / Math.PI).toFixed(1)}) scale(${sx} ${K})`);
+        const fx = 9.6 * sx, fy = -2.8 * K, frx = ps.x - p.x + fx * Math.cos(as) - fy * Math.sin(as), fry = ps.y - p.y + fx * Math.sin(as) + fy * Math.cos(as);
+        const hx = -1.6 * -Z.dir * K, hy = -6.8 * K;
+        rope.setAttribute('d', `M${hx.toFixed(1)} ${hy.toFixed(1)} Q${((hx + frx) / 2).toFixed(1)} ${(Math.max(hy, fry) + 1.5).toFixed(1)} ${frx.toFixed(1)} ${fry.toFixed(1)}`);
+      } else ride.setAttribute('transform', `rotate(${(a * 180 / Math.PI).toFixed(1)}) scale(${Z.dir * K} ${K})`);
       c.style.opacity = '1';
       c.classList.toggle('walking', walking);
       c.classList.toggle('fast', Z.mode === 'ride' && Z.v > 0.05);
