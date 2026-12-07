@@ -426,6 +426,14 @@
   svg.chart .sleigh:focus{outline:none}
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
+  svg.chart .market{pointer-events:none}
+  svg.chart .mk-tw{animation:mkTw 1.6s ease-in-out infinite}
+  svg.chart .mk-fl{animation:mkFl .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+  svg.chart .mk-st{animation:mkSt 2.4s ease-out infinite}
+  @keyframes mkTw{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes mkFl{from{transform:scaleY(1)}to{transform:scaleY(.75)}}
+  @keyframes mkSt{0%{transform:translateY(0);opacity:0}25%{opacity:.85}100%{transform:translateY(-4px);opacity:0}}
+  @media (prefers-reduced-motion:reduce){svg.chart .mk-tw,svg.chart .mk-fl,svg.chart .mk-st{animation:none}}
   svg.chart .forest,svg.chart .critters{pointer-events:none}
   svg.chart .critter{transition:opacity .4s}
   svg.chart .critter .lb{display:none}
@@ -1407,12 +1415,13 @@ function dayCard(i, open) {
 /* Linien-Diagramm über Spalten fester Breite */
 function chart(series, n, colW, h) {
   const all = series.flatMap(s => s.v).filter(v => v != null);
-  const extra = forestOn && n > 1 ? 16 : 0; h += extra;          // Platz für die Bäume über der Kurve
+  const extra = (forestOn || marketOn) && n > 1 ? 18 : 0; h += extra;          // Platz für die Bäume über der Kurve
   const lo = Math.min(...all), hi = Math.max(...all), span = Math.max(hi - lo, 1), top = 24 + extra, bot = 22;
   const y = v => top + (h - top - bot) * (1 - (v - lo) / span);
   let out = '';
   const ptsAll = series.map(s => s.v.map((v, i) => v == null ? null : [i * colW + colW / 2, y(v)]).filter(Boolean));
   if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n);
+  if (marketOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
     const trk = [si === 0 && sleighOn ? 'sl-trk' : '', procOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', forestOn ? 'sc-trk' : ''].filter(Boolean).join(' ');
@@ -1432,6 +1441,55 @@ function chart(series, n, colW, h) {
 /* ---------- Rentierschlitten: fährt entlang der Temperaturkurven (Zeichnung aus der Radio-Seite) ---------- */
 let sleighOn = store.get('sleighOn', true);
 const SLEIGH_SVG = '<path d="M-14 -2 L-6 0" stroke="#d4a52a" stroke-width="1.2"/><g class="la" stroke="#6b4320" stroke-width="1.6" stroke-linecap="round"><path d="M-26 2 L-30 8 M-24 2 L-22 8 M-17 2 L-20 8 M-15 2 L-11 8"/></g><g class="lb" stroke="#6b4320" stroke-width="1.6" stroke-linecap="round"><path d="M-26 2 L-26 8 M-24 2 L-27 8 M-17 2 L-15 8 M-15 2 L-14 8"/></g><ellipse cx="-20.5" cy="-1" rx="8.5" ry="4.3" fill="#8b5a2b"/><path d="M-27 -3 L-24 -1 L-28 -9 L-31.5 -8 Z" fill="#8b5a2b"/><ellipse cx="-31.5" cy="-8" rx="4.4" ry="2.6" fill="#8b5a2b"/><circle cx="-35.6" cy="-7.6" r="1.1" fill="#2b1a0e"/><circle cx="-31" cy="-9" r=".7" fill="#1a1a1a"/><path d="M-29.5 -10 L-28 -15 M-28.6 -12.8 L-26.2 -13.6 M-31.5 -10.3 L-33 -15.5 M-32.3 -13.2 L-34.8 -13.6" stroke="#5a3a1e" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-12 -3 L-10 -5 L-11 -1 Z" fill="#f3ead8"/><path d="M-9 7 Q-12 4 -7.5 4 M-9 7 L33 7 Q36.5 7 36 3.5" stroke="#d4a52a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M0 3 L0 7 M26 3 L26 7" stroke="#d4a52a" stroke-width="1.2"/><path d="M-5 3 Q-9 -4 -3.5 -5 L4 -5 L6 -1.5 L29 -1.5 L31.5 -10 L35 -10 L34 3 Z" fill="#c62a20" stroke="#7d130d" stroke-width=".7"/><path d="M-3.5 -5 L4 -5 L6 -1.5 L29 -1.5" stroke="#d4a52a" stroke-width="1" fill="none"/><path d="M26 -2 Q25 -11 30 -12 Q34 -11 33 -2 Z" fill="#3f7a3a"/><path d="M28.5 -12 L31.5 -12" stroke="#d4a52a" stroke-width="1"/><ellipse cx="18" cy="-6" rx="6.2" ry="5.2" fill="#d22a20"/><path d="M12 -5.5 L24 -5.5" stroke="#222" stroke-width="1.2"/><rect x="17" y="-6.4" width="2" height="1.8" fill="#d4a52a"/><path d="M13.5 -8 L7 -4" stroke="#d22a20" stroke-width="2.4" stroke-linecap="round"/><circle cx="6.7" cy="-3.8" r="1.2" fill="#222"/><circle cx="16" cy="-13.5" r="3.3" fill="#f2c9a0"/><path d="M12.6 -13 Q12 -8.5 15.5 -7.8 Q19.3 -8.2 19.2 -12.4 Q16 -11 12.6 -13 Z" fill="#fff"/><path d="M12.4 -15.4 L19.6 -15.4 L22.8 -21 Z" fill="#d22a20"/><rect x="12" y="-16.6" width="8" height="2" rx="1" fill="#fff"/><circle cx="23" cy="-21" r="1.4" fill="#fff"/><circle cx="14.6" cy="-13.6" r=".55" fill="#222"/>';
+/* ---------- Christkindlmarkt: Stände mit Handwerkskunst und Punschausschank entlang der (oberen) Temperaturkurve ---------- */
+let marketOn = store.get('marketOn', true);
+const marketGap = (i, n) => n < 10 ? i % 2 === 1 : i % 3 === 1;   // jede zweite (kurze Kurven) bzw. dritte Lücke
+const MK_LIGHTS = (w, y) => { let l = ''; const c = ['#ffd34d', '#ff6b6b', '#7fd1ff', '#9dff8a']; for (let k = 0, x = -w; x <= w + 0.1; x += w / 4, k++) l += `<circle class="mk-tw" style="animation-delay:${(k * 0.37) % 1.6}s" cx="${x.toFixed(1)}" cy="${(y + Math.abs(x) * 0.05).toFixed(1)}" r=".9" fill="${c[k % 4]}"/>`; return l; };
+function stallSVG(kind) {
+  // Holzhütte: Fuß bei y = 0, ca. 26 breit, 25 hoch
+  let g = '<rect x="-12" y="-14" width="24" height="14" fill="#8b5a2b"/><path d="M-12 -9.5H12M-12 -4.5H12" stroke="#6e4420" stroke-width=".5"/>'
+    + '<rect x="-10" y="-12.4" width="20" height="7" fill="#3a2414"/><rect x="-10" y="-12.4" width="20" height="7" fill="url(#mkGlow)"/>'
+    + '<rect x="-12.6" y="-5.8" width="25.2" height="1.8" rx=".4" fill="#c08a4a"/>'
+    + '<path d="M-15.5 -13 L0 -23.5 L15.5 -13 Z" fill="#7a2e1c"/>'
+    + '<path d="M-13 -14.6 L0 -24.2 L13 -14.6 Q9 -13.4 5.5 -14.7 Q2 -13.3 -1.5 -14.6 Q-5.5 -13.3 -8.5 -14.7 Q-11 -13.6 -13 -14.6 Z" fill="#fbfdff" stroke="#d6e2ee" stroke-width=".3"/>'
+    + '<ellipse cx="0" cy=".3" rx="15" ry="1.4" fill="#f4f8fc"/>' + MK_LIGHTS(14, -12.9);
+  if (kind === 'punch') {
+    g += '<rect x="-7" y="-21.5" width="14" height="4.4" rx=".8" fill="#a3161a" stroke="#ffd34d" stroke-width=".4"/>'
+      + '<text x="0" y="-18.2" text-anchor="middle" style="font:800 3.4px Inter,system-ui,sans-serif;stroke:none" fill="#ffe7a8">PUNSCH</text>'
+      + '<path d="M-7 -8.4 h6 v2.6 q-3 1 -6 0 Z" fill="#5a5f66"/><ellipse cx="-4" cy="-8.4" rx="3" ry=".8" fill="#8c2030"/>'
+      + '<path class="mk-st" d="M-5 -9.5 q-1 -1.6 0 -3 q1 -1.4 0 -2.8" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/>'
+      + '<path class="mk-st" style="animation-delay:.8s" d="M-3 -9.5 q1 -1.6 0 -3 q-1 -1.4 0 -2.8" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/>'
+      + [2, 4.6, 7.2].map(x => `<rect x="${x}" y="-8" width="1.9" height="2.2" rx=".3" fill="#c62a20"/><path d="M${x + 1.9} -7.4 q.9 .3 0 1.1" stroke="#c62a20" stroke-width=".4" fill="none"/>`).join('')
+      + '<path class="mk-st" style="animation-delay:.4s" d="M3 -8.6 q-.7 -1 0 -2 q.7 -.9 0 -1.8" stroke="#fff" stroke-width=".45" fill="none" opacity=".7"/>'
+      + '<rect x="10.4" y="-11" width="2.2" height="3" rx=".4" fill="#2b2b2b"/><rect x="10.8" y="-10.4" width="1.4" height="1.8" fill="#ffcf5a" class="mk-tw"/>';
+  } else if (kind === 'candle') {
+    g += [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5].map((x, k) => `<rect x="${x - 0.8}" y="${-8 - (k % 3) * 0.9}" width="1.6" height="${2.2 + (k % 3) * 0.9}" fill="${['#f4e3c1', '#c62a20', '#e9c46a'][k % 3]}"/><ellipse class="mk-fl" style="animation-delay:${k * 0.2}s" cx="${x}" cy="${-8.9 - (k % 3) * 0.9}" rx=".45" ry=".8" fill="#ffd34d"/>`).join('')
+      + '<rect x="-9.6" y="-21" width="19.2" height="4" rx=".8" fill="#5b3a22" stroke="#d4a52a" stroke-width=".35"/><text x="0" y="-18" text-anchor="middle" style="font:700 3px Inter,system-ui,sans-serif;stroke:none" fill="#ffe7a8">KERZEN</text>';
+  } else if (kind === 'wood') {
+    // Nussknacker und Holzpferdchen
+    g += [-6.5, -2.5].map(x => `<rect x="${x - 0.9}" y="-11.6" width="1.8" height="1.3" fill="#111"/><circle cx="${x}" cy="-9.7" r=".9" fill="#f2c9a0"/><rect x="${x - 1}" y="-8.8" width="2" height="2.6" fill="#c62a20"/><path d="M${x - 1} -7.6h2" stroke="#d4a52a" stroke-width=".4"/>`).join('')
+      + '<path d="M2.5 -6.2 L3 -8.4 L7 -8.4 L7.5 -6.2 M3 -8.4 L2.2 -9.6 L3.6 -10.4 L4 -8.4 M7 -8.4 L8 -8" stroke="#a9692a" stroke-width=".9" fill="none" stroke-linecap="round"/><path d="M2.2 -9.6 L1.6 -10.8" stroke="#3a2414" stroke-width=".6"/>'
+      + '<rect x="-9.6" y="-21" width="19.2" height="4" rx=".8" fill="#5b3a22" stroke="#d4a52a" stroke-width=".35"/><text x="0" y="-18" text-anchor="middle" style="font:700 3px Inter,system-ui,sans-serif;stroke:none" fill="#ffe7a8">HOLZ</text>';
+  } else {
+    // Christbaumschmuck: Kugeln und Strohstern
+    g += [[-7, '#c62a20'], [-4.2, '#d4a52a'], [-1.4, '#2a78d6'], [1.4, '#c62a20'], [4.2, '#3f7a3a'], [7, '#d4a52a']].map(([x, c], k) => `<path d="M${x} -12.4 V${-10.4 + (k % 2) * 1.2}" stroke="#d4a52a" stroke-width=".25"/><circle cx="${x}" cy="${-9.6 + (k % 2) * 1.2}" r="1.1" fill="${c}"/>`).join('')
+      + '<path d="M0 -20.6 l.8 2 2.1 .1 -1.7 1.3 .6 2 -1.8 -1.2 -1.8 1.2 .6 -2 -1.7 -1.3 2.1 -.1 Z" fill="#f3d27a" stroke="#c9a24a" stroke-width=".25"/>';
+  }
+  return g;
+}
+function marketHTML(ptsAll) {
+  const pts = ptsAll[0]; if (!pts || pts.length < 3) return '';
+  const kinds = ['candle', 'punch', 'wood', 'punch', 'ornament'];
+  let out = '<g class="market" aria-hidden="true"><defs><linearGradient id="mkGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3c" stop-opacity=".35"/></linearGradient></defs>', k = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (!marketGap(i, pts.length)) continue;
+    const x = (pts[i][0] + pts[i + 1][0]) / 2, y = yOn(pts, x) + 1;
+    const a = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]) * 180 / Math.PI * 0.35;   // leicht der Kurve folgend
+    out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(1.3)">${stallSVG(kinds[k++ % kinds.length])}</g>`;
+  }
+  return out + '</g>';
+}
+
 /* ---------- Winterwald: tief verschneite Nadelbäume in Gruppen, dazwischen Rehe und Hasen ---------- */
 let forestOn = store.get('forestOn', true);
 const seeded = seed => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
@@ -1462,6 +1520,7 @@ function forestHTML(ptsAll, colW, n) {
     // Gruppen zwischen den Messpunkten, damit Punkte und Temperaturen frei bleiben
     for (let i = 0; i < pts.length - 1; i++) {
       if (R() < 0.3) continue;
+      if (marketOn && si === 0 && marketGap(i, pts.length)) continue;          // hier steht ein Marktstand
       const mid = (pts[i][0] + pts[i + 1][0]) / 2, room = (pts[i + 1][0] - pts[i][0]) / 2 - 13;
       const cnt = 2 + Math.floor(R() * 3), trees = [];
       for (let k = 0; k < cnt; k++) trees.push({ x: mid + (R() * 2 - 1) * room, h: R() < 0.4 ? 22 + R() * 9 : 11 + R() * 6, d: R() < 0.4 });
@@ -2773,6 +2832,8 @@ function viewSettings() {
       <div class="opts" role="group" aria-label="${tr('Amsel', 'Blackbird')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-bird="${v}" class="${birdShown === v ? 'on' : ''}" aria-pressed="${birdShown === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🦌 ${tr('Rentierschlitten', 'Reindeer sleigh')}<small>${tr('Fährt mit dem Weihnachtsmann entlang der Temperaturkurven.', 'Rides with Santa along the temperature curves.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Rentierschlitten', 'Reindeer sleigh')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-sleigh="${v}" class="${sleighOn === v ? 'on' : ''}" aria-pressed="${sleighOn === v}">${t}</button>`).join('')}</div></div>
+    <div class="set-row"><b>🎄 ${tr('Christkindlmarkt', 'Christmas market')}<small>${tr('Stände mit Handwerkskunst (Kerzen, Holzfiguren, Christbaumschmuck) und Punschausschank entlang der Temperaturkurve.', 'Stalls with handicrafts (candles, wooden figures, tree ornaments) and punch stands along the temperature curve.')}</small></b>
+      <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen Rehe und eine Fuchsfamilie.', 'Deep-snow conifers in groups along the temperature curves, with deer and a fox family in between.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Winterwald', 'Winter forest')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-forest="${v}" class="${forestOn === v ? 'on' : ''}" aria-pressed="${forestOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👹 ${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}<small>${tr('Wandern entlang der Temperaturkurve; Krampus antippen – er dreht sich um, wird riesig und brummt.', 'Walk along the temperature curve; tap a Krampus – he turns round, grows huge and growls.')}</small></b>
@@ -2803,6 +2864,7 @@ function settingsClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.wxbg) { wxBg = b.dataset.wxbg; store.set('wxBg', wxBg); applyWxBg(); render(); return; }
   if (b.dataset.wxbgstr) { wxBgStr = b.dataset.wxbgstr; store.set('wxBgStr', wxBgStr); applyWxBg(); render(); return; }
+  if (b.dataset.market) { marketOn = b.dataset.market === 'true'; store.set('marketOn', marketOn); render(); return; }
   if (b.dataset.forest) { forestOn = b.dataset.forest === 'true'; store.set('forestOn', forestOn); render(); return; }
   if (b.dataset.proc) { procOn = b.dataset.proc === 'true'; store.set('procOn', procOn); if (!procOn) sleighSfx.krampus(0, 0); render(); return; }
   if (b.dataset.sleighsnd) { sleighSnd = b.dataset.sleighsnd === 'true'; store.set('sleighSnd', sleighSnd); if (!sleighSnd) sleighSfx.update(0, 0); render(); return; }
