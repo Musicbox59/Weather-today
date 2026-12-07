@@ -426,7 +426,9 @@
   svg.chart .sleigh:focus{outline:none}
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
-  svg.chart .market{pointer-events:none}
+  svg.chart .market,svg.chart .sbf{pointer-events:none}
+  svg.chart .sb-puff{animation:sbPuff .45s ease-out forwards;transform-box:fill-box;transform-origin:center}
+  @keyframes sbPuff{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.8)}}
   svg.chart .mk-tw{animation:mkTw 1.6s ease-in-out infinite}
   svg.chart .mk-fl{animation:mkFl .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
   svg.chart .mk-st{animation:mkSt 2.4s ease-out infinite}
@@ -1425,7 +1427,8 @@ function chart(series, n, colW, h) {
   const y = v => top + (h - top - bot) * (1 - (v - lo) / span);
   let out = '';
   const ptsAll = series.map(s => s.v.map((v, i) => v == null ? null : [i * colW + colW / 2, y(v)]).filter(Boolean));
-  if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n);
+  const sbf = forestOn && n > 1 ? sbfPick(ptsAll) : null;      // Platz für die Schneeballschlacht
+  if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n, sbf);
   if (marketOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
@@ -1439,6 +1442,7 @@ function chart(series, n, colW, h) {
     });
   });
   if (forestOn && n > 1) out += crittersHTML(ptsAll, colW, n);
+  if (sbf) out += sbfHTML(ptsAll, sbf);
   if (procOn && n > 1) out += `<g class="proc">${PROC_HTML()}</g>`;
   if (sleighOn && n > 1) out += `<g class="sleigh" role="button" aria-label="${tr('Rentierschlitten antippen', 'Tap the reindeer sleigh')}" style="opacity:0"><g transform="translate(0 -7) scale(-.92 .92)">${SLEIGH_SVG}<rect x="-40" y="-24" width="80" height="34" fill="transparent"/></g></g>`;
   return `<svg class="chart" width="${n * colW}" height="${h}" style="display:block;overflow:visible">${out}</svg>`;
@@ -1495,6 +1499,82 @@ function marketHTML(ptsAll) {
   return out + '</g>';
 }
 
+/* ---------- Schneeballschlacht: zwei Teams zu je zwei Kindern auf einem flachen Stück der Kurve ---------- */
+function sbfPick(ptsAll) {
+  const si = ptsAll.length - 1, pts = ptsAll[si];
+  if (!pts || pts.length < 4) return null;
+  let best = null;
+  for (let i = 1; i < pts.length - 2; i++) {
+    if (marketOn && si === 0 && (marketGap(i, pts.length) || marketGap(i - 1, pts.length) || marketGap(i + 1, pts.length))) continue;
+    const flat = Math.abs(pts[i + 1][1] - pts[i][1]) + Math.abs(pts[i][1] - pts[i - 1][1]) * 0.5 + Math.abs(pts[i + 2][1] - pts[i + 1][1]) * 0.5;
+    const score = flat + Math.abs(i - pts.length / 2) * 0.6;
+    if (!best || score < best.score) best = { si, i, score };
+  }
+  return best;
+}
+const SB_KID = ([jac, pants]) => `<g class="pose"><path d="M0 -5 L-1.3 0 M1.2 -5 L2.3 0" stroke="${pants}" stroke-width="1.8" stroke-linecap="round"/>`
+  + `<path d="M-1.4 -5 Q-1.8 -10.4 0.6 -10.6 Q2.8 -10.4 2.4 -5 Z" fill="${jac}"/>`
+  + `<g class="arm"><path d="M0.6 -8.8 L3.4 -6.6" stroke="${jac}" stroke-width="1.5" stroke-linecap="round"/><circle cx="3.6" cy="-6.4" r=".75" fill="#f2c9a0"/></g>`
+  + `<path d="M-0.6 -10.2 L2 -10.2" stroke="#fff" stroke-width="1.2"/><circle cx="0.6" cy="-12.6" r="2.3" fill="#f2c9a0"/><circle cx="1.8" cy="-12.9" r=".35" fill="#222"/>`
+  + `<path d="M-1.7 -13.2 Q-1.5 -16 0.8 -15.9 Q3 -15.7 2.9 -13.2 Z" fill="${jac}"/><circle cx="0.4" cy="-16.3" r="1" fill="#fff"/></g>`;
+function sbfHTML(ptsAll, sbf) {
+  const pts = ptsAll[sbf.si], xm = (pts[sbf.i][0] + pts[sbf.i + 1][0]) / 2;
+  const cols = [['#d62f2f', '#2a4a8a'], ['#e3a008', '#3a3a3a'], ['#2a78d6', '#3a3a3a'], ['#1baf7a', '#5a3a22']];
+  return '<g class="sbf" aria-hidden="true">' + [-36, -22, 22, 36].map((off, k) => {
+    const x = xm + off, y = yOn(pts, x) + 0.8, dir = off < 0 ? 1 : -1;
+    return `<g class="sbk" data-k="${k}" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}" data-dir="${dir}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${dir * 1.25} 1.25)">${SB_KID(cols[k])}</g>`;
+  }).join('') + '<g class="sbballs"></g></g>';
+}
+const sbfState = new WeakMap();
+function sbfFrame(now, dt, still) {
+  let running = false;
+  document.querySelectorAll('svg.chart .sbf').forEach(g => {
+    const r = g.ownerSVGElement.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    let S = sbfState.get(g);
+    if (!S) {
+      S = { kids: [...g.querySelectorAll('.sbk')].map((el, k) => ({ el, k, x: +el.dataset.x, y: +el.dataset.y, dir: +el.dataset.dir, mode: 'idle', until: now + 300 + Math.random() * 1500, hitUntil: 0,
+        pose: el.querySelector('.pose'), arm: el.querySelector('.arm') })), balls: [], box: g.querySelector('.sbballs') };
+      sbfState.set(g, S);
+    }
+    if (still) return;
+    running = true;
+    S.kids.forEach(K => {
+      if (now >= K.until) {
+        if (K.mode === 'idle') { K.mode = 'scoop'; K.until = now + 450; }
+        else if (K.mode === 'scoop') { K.mode = 'wind'; K.until = now + 240; }
+        else if (K.mode === 'wind') {
+          K.mode = 'throw'; K.until = now + 220;
+          const foes = S.kids.filter(o => o.dir !== K.dir), T = foes[Math.floor(Math.random() * foes.length)], hit = Math.random() < 0.6;
+          const x0 = K.x + K.dir * 4, y0 = K.y - 13, x1 = hit ? T.x : T.x + K.dir * (8 + Math.random() * 8), y1 = hit ? T.y - 11 : T.y - 1;
+          const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          el.setAttribute('r', '1.7'); el.setAttribute('fill', '#fff'); el.setAttribute('stroke', '#c9d6e4'); el.setAttribute('stroke-width', '.5');
+          S.box.appendChild(el);
+          S.balls.push({ el, x0, y0, x1, y1, h: 10 + Math.abs(x1 - x0) * 0.22, t0: now, dur: 520 + Math.abs(x1 - x0) * 4, T, hit });
+        } else { K.mode = 'idle'; K.until = now + 700 + Math.random() * 1600; }
+      }
+      const hitNow = now < K.hitUntil;
+      K.pose.setAttribute('transform', hitNow ? 'rotate(-14 0.6 0)' : K.mode === 'scoop' ? 'translate(0 1.4) scale(1 .84)' : '');
+      K.arm.setAttribute('transform', K.mode === 'scoop' ? 'rotate(70 0.6 -8.8)' : K.mode === 'wind' ? 'rotate(-160 0.6 -8.8)' : K.mode === 'throw' ? 'rotate(-55 0.6 -8.8)' : hitNow ? 'rotate(-110 0.6 -8.8)' : '');
+    });
+    S.balls = S.balls.filter(b => {
+      const t = Math.min(1, (now - b.t0) / b.dur), x = b.x0 + (b.x1 - b.x0) * t, y = b.y0 + (b.y1 - b.y0) * t - b.h * 4 * t * (1 - t);
+      b.el.setAttribute('cx', x.toFixed(1)); b.el.setAttribute('cy', y.toFixed(1));
+      if (t < 1) return true;
+      b.el.remove();
+      // Schneestaub beim Aufprall
+      for (let k = 0; k < 5; k++) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), a = Math.random() * Math.PI * 2, d = 2 + Math.random() * 3.5;
+        p.setAttribute('cx', (x + Math.cos(a) * d).toFixed(1)); p.setAttribute('cy', (y + Math.sin(a) * d - 1).toFixed(1));
+        p.setAttribute('r', (0.6 + Math.random() * 0.8).toFixed(1)); p.setAttribute('fill', '#fff'); p.setAttribute('stroke', '#d6e2ee'); p.setAttribute('stroke-width', '.3'); p.setAttribute('class', 'sb-puff');
+        S.box.appendChild(p); setTimeout(() => p.remove(), 480);
+      }
+      if (b.hit) b.T.hitUntil = now + 380;
+      return false;
+    });
+  });
+  return running;
+}
+
 /* ---------- Winterwald: tief verschneite Nadelbäume in Gruppen, dazwischen Rehe und Hasen ---------- */
 let forestOn = store.get('forestOn', true);
 const seeded = seed => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
@@ -1517,7 +1597,7 @@ function snowTree(x, yb, h, dark) {
   });
   return t + '</g>';
 }
-function forestHTML(ptsAll, colW, n) {
+function forestHTML(ptsAll, colW, n, sbf) {
   let out = '<g class="forest" aria-hidden="true">';
   ptsAll.forEach((pts, si) => {
     if (pts.length < 2) return;
@@ -1525,7 +1605,8 @@ function forestHTML(ptsAll, colW, n) {
     // Gruppen zwischen den Messpunkten, damit Punkte und Temperaturen frei bleiben
     for (let i = 0; i < pts.length - 1; i++) {
       if (R() < 0.3) continue;
-      if (marketOn && si === 0 && marketGap(i, pts.length)) continue;          // hier steht ein Marktstand
+      if (marketOn && si === 0 && marketGap(i, pts.length)) continue;
+      if (sbf && sbf.si === si && Math.abs(sbf.i - i) <= 1) continue;   // Schneeballschlacht          // hier steht ein Marktstand
       const mid = (pts[i][0] + pts[i + 1][0]) / 2, room = (pts[i + 1][0] - pts[i][0]) / 2 - 13;
       const cnt = 2 + Math.floor(R() * 3), trees = [];
       for (let k = 0; k < cnt; k++) trees.push({ x: mid + (R() * 2 - 1) * room, h: R() < 0.4 ? 22 + R() * 9 : 11 + R() * 6, d: R() < 0.4 });
@@ -1807,6 +1888,7 @@ function sleighFrame(now) {
   let level = 0, pan = 0, running = false;
   const procRunning = procOn ? procFrame(now, dt, still) : (sleighSfx.krampus(0, 0), false);
   const critRunning = forestOn ? critterFrame(now, dt, still) : false;
+  const sbfRunning = forestOn ? sbfFrame(now, dt, still) : false;
   gs.forEach(g => {
     const trk = g.parentNode.querySelector('.sl-trk'); if (!trk) return;
     const r = g.parentNode.getBoundingClientRect();
@@ -1837,7 +1919,7 @@ function sleighFrame(now) {
     return true;
   });
   sleighSfx.update(document.hidden ? 0 : level, pan);
-  if ((running && gs.length && sleighOn) || procRunning || critRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
+  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
   else { sleighSfx.update(0, 0); sleighSfx.krampus(0, 0); }
 }
 function startSleighs() { if (!sleighRaf && (sleighOn || procOn || forestOn)) { sleighLast = 0; sleighRaf = requestAnimationFrame(sleighFrame); } }
@@ -2911,7 +2993,7 @@ function viewSettings() {
       <div class="opts" role="group" aria-label="${tr('Rentierschlitten', 'Reindeer sleigh')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-sleigh="${v}" class="${sleighOn === v ? 'on' : ''}" aria-pressed="${sleighOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🎄 ${tr('Christkindlmarkt', 'Christmas market')}<small>${tr('Stände mit Handwerkskunst (Kerzen, Holzfiguren, Christbaumschmuck) und Punschausschank entlang der Temperaturkurve.', 'Stalls with handicrafts (candles, wooden figures, tree ornaments) and punch stands along the temperature curve.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
-    <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen Rehe, eine Fuchsfamilie und Kinder, die mit dem Schlitten fahren.', 'Deep-snow conifers in groups along the temperature curves, with deer, a fox family and children sledging in between.')}</small></b>
+    <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen Rehe, eine Fuchsfamilie, Kinder, die mit dem Schlitten fahren, und eine Schneeballschlacht.', 'Deep-snow conifers in groups along the temperature curves, with deer, a fox family, children sledging and a snowball fight in between.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Winterwald', 'Winter forest')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-forest="${v}" class="${forestOn === v ? 'on' : ''}" aria-pressed="${forestOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👹 ${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}<small>${tr('Wandern entlang der Temperaturkurve; Krampus antippen – er dreht sich um, wird riesig und brummt.', 'Walk along the temperature curve; tap a Krampus – he turns round, grows huge and growls.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-proc="${v}" class="${procOn === v ? 'on' : ''}" aria-pressed="${procOn === v}">${t}</button>`).join('')}</div></div>
