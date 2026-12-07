@@ -426,7 +426,7 @@
   svg.chart .sleigh:focus{outline:none}
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
-  svg.chart .market,svg.chart .sbf{pointer-events:none}
+  svg.chart .market,svg.chart .sbf,svg.chart .sm{pointer-events:none}
   svg.chart .sb-puff{animation:sbPuff .45s ease-out forwards;transform-box:fill-box;transform-origin:center}
   @keyframes sbPuff{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.8)}}
   svg.chart .mk-tw{animation:mkTw 1.6s ease-in-out infinite}
@@ -1428,7 +1428,8 @@ function chart(series, n, colW, h) {
   let out = '';
   const ptsAll = series.map(s => s.v.map((v, i) => v == null ? null : [i * colW + colW / 2, y(v)]).filter(Boolean));
   const sbf = forestOn && n > 1 ? sbfPick(ptsAll) : null;      // Platz für die Schneeballschlacht
-  if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n, sbf);
+  const smp = forestOn && n > 1 ? smPick(ptsAll, sbf) : null;  // Platz für den Schneemann
+  if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n, sbf, smp);
   if (marketOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
@@ -1443,6 +1444,7 @@ function chart(series, n, colW, h) {
   });
   if (forestOn && n > 1) out += crittersHTML(ptsAll, colW, n);
   if (sbf) out += sbfHTML(ptsAll, sbf);
+  if (smp) out += smHTML(ptsAll, smp);
   if (procOn && n > 1) out += `<g class="proc">${PROC_HTML()}</g>`;
   if (sleighOn && n > 1) out += `<g class="sleigh" role="button" aria-label="${tr('Rentierschlitten antippen', 'Tap the reindeer sleigh')}" style="opacity:0"><g transform="translate(0 -7) scale(-.92 .92)">${SLEIGH_SVG}<rect x="-40" y="-24" width="80" height="34" fill="transparent"/></g></g>`;
   return `<svg class="chart" width="${n * colW}" height="${h}" style="display:block;overflow:visible">${out}</svg>`;
@@ -1497,6 +1499,87 @@ function marketHTML(ptsAll) {
     out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(1.3)">${stallSVG(kinds[k++ % kinds.length])}</g>`;
   }
   return out + '</g>';
+}
+
+/* ---------- Schneemann bauen: zwei Kinder rollen Kugeln, setzen sie aufeinander, schmücken, jubeln; danach schmilzt er (Schleife) ---------- */
+function smPick(ptsAll, sbf) {
+  const si = 0, pts = ptsAll[si];
+  if (!pts || pts.length < 4) return null;
+  let best = null;
+  for (let i = 1; i < pts.length - 2; i++) {
+    if (marketOn && marketGap(i, pts.length)) continue;
+    if (sbf && sbf.si === si && Math.abs(sbf.i - i) < 3) continue;
+    const flat = Math.abs(pts[i + 1][1] - pts[i][1]) + Math.abs(pts[i][1] - pts[i - 1][1]) * 0.4 + Math.abs(pts[i + 2][1] - pts[i + 1][1]) * 0.4;
+    if (!best || flat < best.flat) best = { si, i, flat };
+  }
+  return best;
+}
+function smHTML(ptsAll, smp) {
+  const pts = ptsAll[smp.si], xm = (pts[smp.i][0] + pts[smp.i + 1][0]) / 2, y = yOn(pts, xm) + 0.6;
+  const a = Math.atan2(pts[smp.i + 1][1] - pts[smp.i][1], pts[smp.i + 1][0] - pts[smp.i][0]) * 180 / Math.PI;
+  const ball = c => `<g class="${c}" style="opacity:0"><circle r="1" fill="#fbfdff" stroke="#cbd8e6" stroke-width=".5"/><circle class="sp" r=".45" fill="#b9c7d6"/></g>`;
+  const deco = [
+    '<circle cx="-0.9" cy="-20.6" r=".42" fill="#222"/><circle cx="0.9" cy="-20.6" r=".42" fill="#222"/>',
+    '<path d="M0 -19.8 L3.4 -19.4 L0 -19.1 Z" fill="#f07c1a"/>',
+    '<circle cx="0" cy="-15.6" r=".45" fill="#222"/><circle cx="0" cy="-13.6" r=".45" fill="#222"/><circle cx="0" cy="-11.8" r=".45" fill="#222"/>',
+    '<path d="M-3.8 -14.5 L-8.5 -17.5 M-7 -16.6 L-8 -18.8 M3.8 -14.5 L8.5 -17.5 M7 -16.6 L8.2 -18.6" stroke="#6b4a2a" stroke-width=".7" stroke-linecap="round"/>',
+    '<path d="M-2.6 -17.9 Q0 -16.8 2.6 -17.9 L2.6 -16.8 Q0 -15.9 -2.6 -16.8 Z" fill="#d62f2f"/><path d="M1.6 -16.9 L2.4 -13.6 L3.4 -13.9 L2.6 -16.8 Z" fill="#d62f2f"/>',
+    '<rect x="-2.6" y="-23.1" width="5.2" height=".9" fill="#222"/><rect x="-1.8" y="-26.2" width="3.6" height="3.2" fill="#222"/><rect x="-1.8" y="-23.9" width="3.6" height=".6" fill="#d62f2f"/>'
+  ].map((d, k) => `<g class="smd" data-d="${k}" style="opacity:0">${d}</g>`).join('');
+  const kidA = `<g class="smk" data-k="0">${SB_KID(['#8e44ad', '#2a4a8a'])}</g>`, kidB = `<g class="smk" data-k="1">${SB_KID(['#e8742c', '#3a3a3a'])}</g>`;
+  return `<g class="sm" aria-hidden="true" transform="translate(${xm.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * 0.6).toFixed(1)})"><g class="smbody">${ball('b0')}${ball('b1')}${ball('b2')}${deco}</g>${kidA}${kidB}</g>`;
+}
+const smState = new WeakMap(), SM_CYCLE = 24000;
+function smFrame(now, dt, still) {
+  let running = false;
+  document.querySelectorAll('svg.chart .sm').forEach(g => {
+    const r = g.ownerSVGElement.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    let S = smState.get(g);
+    if (!S) { S = { t0: now - (still ? 15000 : 0), balls: [...g.querySelectorAll('.b0,.b1,.b2')], deco: [...g.querySelectorAll('.smd')], kids: [...g.querySelectorAll('.smk')], body: g.querySelector('.smbody') }; smState.set(g, S); }
+    if (!still) running = true;
+    const t = still ? 15000 : (now - S.t0) % SM_CYCLE, P = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    const setBall = (k, x, cy, rr, show, rolled) => {
+      const el = S.balls[k]; el.style.opacity = show ? 1 : 0;
+      el.setAttribute('transform', `translate(${x.toFixed(2)} ${cy.toFixed(2)})`);
+      el.firstChild.setAttribute('r', rr.toFixed(2));
+      const th = rolled / Math.max(rr, 0.5), sp = el.lastChild;
+      sp.setAttribute('cx', (Math.cos(th) * rr * 0.55).toFixed(2)); sp.setAttribute('cy', (Math.sin(th) * rr * 0.55).toFixed(2));
+    };
+    // Unterkugel (Kind A schiebt von links)
+    let ax = -11, ad = 1, aPose = 'idle', bx = 11, bd = -1, bPose = 'idle';
+    if (t < 3500) { const p = P(0, 3500), rr = 1 + 4.5 * p, x = -18 + 18 * p; setBall(0, x, -rr, rr, true, x * 3); ax = x - rr - 3.2; aPose = 'push'; }
+    else setBall(0, 0, -5.5, 5.5, true, 0);
+    // Mittelkugel (Kind B von rechts), dann hochheben
+    if (t < 3500) { setBall(1, 14, -1, 1, false, 0); bx = 22; }
+    else if (t < 6500) { const p = P(3500, 6500), rr = 1 + 3 * p, x = 18 - 12 * p; setBall(1, x, -rr, rr, true, -x * 3); bx = x + rr + 3.2; bPose = 'push'; }
+    else if (t < 7300) { const p = P(6500, 7300), x = 6 - 6 * p, cy = -4 - 10 * p - Math.sin(p * Math.PI) * 3; setBall(1, x, cy, 4, true, 0); bx = x + 6; bPose = 'lift'; }
+    else setBall(1, 0, -14, 4, true, 0);
+    // Kopf (Kind A), dann aufsetzen
+    if (t < 7300) setBall(2, -14, -1, 1, false, 0);
+    else if (t < 9300) { const p = P(7300, 9300), rr = 1 + 1.8 * p, x = -17 + 11 * p; setBall(2, x, -rr, rr, true, x * 3); ax = x - rr - 3.2; aPose = 'push'; }
+    else if (t < 9900) { const p = P(9300, 9900), x = -6 + 6 * p, cy = -2.8 - 17.2 * p - Math.sin(p * Math.PI) * 3; setBall(2, x, cy, 2.8, true, 0); ax = x - 6; aPose = 'lift'; }
+    else setBall(2, 0, -20, 2.8, true, 0);
+    if (t < 3500) { ax = Math.min(ax, -14); }
+    if (t >= 3500 && t < 7300 && aPose === 'idle') ax = -11;
+    // Schmuck nacheinander
+    S.deco.forEach((d, k) => { d.style.opacity = t >= 9900 + k * 420 ? 1 : 0; });
+    if (t >= 9900 && t < 12500) { aPose = bPose = 'lift'; }
+    // Jubeln, dann schmelzen und von vorn
+    let jumpA = 0, jumpB = 0;
+    if (t >= 12500 && t < 16000) { aPose = bPose = 'cheer'; jumpA = Math.abs(Math.sin(t / 150)) * 3; jumpB = Math.abs(Math.sin(t / 150 + 1.3)) * 3; }
+    const melt = P(22000, 23400);
+    S.body.style.opacity = (1 - melt).toFixed(2);
+    S.body.setAttribute('transform', melt ? `scale(${(1 + melt * 0.25).toFixed(2)} ${(1 - melt * 0.55).toFixed(2)})` : '');
+    if (t >= 23400) { const p = P(23400, SM_CYCLE); ax = -11 - 9 * p; bx = 11 + 11 * p; }
+    const kid = (el, x, dir, pose, lift) => {
+      el.setAttribute('transform', `translate(${x.toFixed(1)} ${(-lift).toFixed(1)}) scale(${dir * 1.25} 1.25)`);
+      el.querySelector('.pose').setAttribute('transform', pose === 'push' ? 'rotate(18 0.6 0) translate(0 .6)' : '');
+      el.querySelector('.arm').setAttribute('transform', pose === 'push' ? 'rotate(-12 0.6 -8.8)' : pose === 'lift' ? 'rotate(-95 0.6 -8.8)' : pose === 'cheer' ? 'rotate(-140 0.6 -8.8)' : '');
+    };
+    kid(S.kids[0], ax, ad, aPose, jumpA);
+    kid(S.kids[1], bx, bd, bPose, jumpB);
+  });
+  return running;
 }
 
 /* ---------- Schneeballschlacht: zwei Teams zu je zwei Kindern auf einem flachen Stück der Kurve ---------- */
@@ -1597,7 +1680,7 @@ function snowTree(x, yb, h, dark) {
   });
   return t + '</g>';
 }
-function forestHTML(ptsAll, colW, n, sbf) {
+function forestHTML(ptsAll, colW, n, sbf, smp) {
   let out = '<g class="forest" aria-hidden="true">';
   ptsAll.forEach((pts, si) => {
     if (pts.length < 2) return;
@@ -1606,7 +1689,8 @@ function forestHTML(ptsAll, colW, n, sbf) {
     for (let i = 0; i < pts.length - 1; i++) {
       if (R() < 0.3) continue;
       if (marketOn && si === 0 && marketGap(i, pts.length)) continue;
-      if (sbf && sbf.si === si && Math.abs(sbf.i - i) <= 1) continue;   // Schneeballschlacht          // hier steht ein Marktstand
+      if (sbf && sbf.si === si && Math.abs(sbf.i - i) <= 1) continue;
+      if (smp && smp.si === si && Math.abs(smp.i - i) <= 1) continue;   // Schneemann   // Schneeballschlacht          // hier steht ein Marktstand
       const mid = (pts[i][0] + pts[i + 1][0]) / 2, room = (pts[i + 1][0] - pts[i][0]) / 2 - 13;
       const cnt = 2 + Math.floor(R() * 3), trees = [];
       for (let k = 0; k < cnt; k++) trees.push({ x: mid + (R() * 2 - 1) * room, h: R() < 0.4 ? 22 + R() * 9 : 11 + R() * 6, d: R() < 0.4 });
@@ -1659,7 +1743,8 @@ function crittersHTML(ptsAll, colW, n) {
     const count = Math.max(2, Math.round(W / 150));
     for (let k = 0; k < count; k++) {
       const deer = k % 2 === 0, x = pts[0][0] + W * (k + 0.5) / count + (R() - 0.5) * 30, span = (W / count * 0.6).toFixed(0);
-      if (deer) { out += `<g class="critter deer" data-t="${si}" data-x="${x.toFixed(0)}" data-span="${span}" style="opacity:0">${DEER_SVG(R() < 0.4)}</g>`; continue; }
+      if (deer) continue;   // Rehe entfernt
+      if (false) { out += `<g class="critter deer" data-t="${si}" data-x="${x.toFixed(0)}" data-span="${span}" style="opacity:0">${DEER_SVG(R() < 0.4)}</g>`; continue; }
       if (si === 0 && k === 1) {
         // eine Fuchsfamilie je Diagramm: Fähe vorneweg, zwei Junge schleichen hinterher
         const fam = `${si}-${k}`;
@@ -1889,6 +1974,7 @@ function sleighFrame(now) {
   const procRunning = procOn ? procFrame(now, dt, still) : (sleighSfx.krampus(0, 0), false);
   const critRunning = forestOn ? critterFrame(now, dt, still) : false;
   const sbfRunning = forestOn ? sbfFrame(now, dt, still) : false;
+  const smRunning = forestOn ? smFrame(now, dt, still) : false;
   gs.forEach(g => {
     const trk = g.parentNode.querySelector('.sl-trk'); if (!trk) return;
     const r = g.parentNode.getBoundingClientRect();
@@ -1919,7 +2005,7 @@ function sleighFrame(now) {
     return true;
   });
   sleighSfx.update(document.hidden ? 0 : level, pan);
-  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
+  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || smRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
   else { sleighSfx.update(0, 0); sleighSfx.krampus(0, 0); }
 }
 function startSleighs() { if (!sleighRaf && (sleighOn || procOn || forestOn)) { sleighLast = 0; sleighRaf = requestAnimationFrame(sleighFrame); } }
@@ -2993,7 +3079,7 @@ function viewSettings() {
       <div class="opts" role="group" aria-label="${tr('Rentierschlitten', 'Reindeer sleigh')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-sleigh="${v}" class="${sleighOn === v ? 'on' : ''}" aria-pressed="${sleighOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🎄 ${tr('Christkindlmarkt', 'Christmas market')}<small>${tr('Stände mit Handwerkskunst (Kerzen, Holzfiguren, Christbaumschmuck) und Punschausschank entlang der Temperaturkurve.', 'Stalls with handicrafts (candles, wooden figures, tree ornaments) and punch stands along the temperature curve.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
-    <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen Rehe, eine Fuchsfamilie, Kinder, die mit dem Schlitten fahren, und eine Schneeballschlacht.', 'Deep-snow conifers in groups along the temperature curves, with deer, a fox family, children sledging and a snowball fight in between.')}</small></b>
+    <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen eine Fuchsfamilie, Kinder beim Rodeln, eine Schneeballschlacht und Kinder, die einen Schneemann bauen.', 'Deep-snow conifers in groups along the temperature curves, with a fox family, children sledging, a snowball fight and children building a snowman in between.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Winterwald', 'Winter forest')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-forest="${v}" class="${forestOn === v ? 'on' : ''}" aria-pressed="${forestOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👹 ${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}<small>${tr('Wandern entlang der Temperaturkurve; Krampus antippen – er dreht sich um, wird riesig und brummt.', 'Walk along the temperature curve; tap a Krampus – he turns round, grows huge and growls.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-proc="${v}" class="${procOn === v ? 'on' : ''}" aria-pressed="${procOn === v}">${t}</button>`).join('')}</div></div>
