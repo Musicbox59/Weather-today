@@ -426,6 +426,15 @@
   svg.chart .sleigh:focus{outline:none}
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
+  svg.chart .kings{pointer-events:none}
+  svg.chart .king .lb{display:none}
+  svg.chart .king.ph .la{display:none}
+  svg.chart .king.ph .lb{display:inline}
+  svg.chart .kg-glow{animation:kgGlow 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  svg.chart .kg-smoke{animation:kgSmoke 2.6s ease-out infinite}
+  @keyframes kgGlow{0%,100%{transform:scale(1);opacity:.3}50%{transform:scale(1.5);opacity:.55}}
+  @keyframes kgSmoke{0%{opacity:0;transform:translateY(0)}30%{opacity:.9}100%{opacity:0;transform:translateY(-3px)}}
+  @media (prefers-reduced-motion:reduce){svg.chart .kg-glow,svg.chart .kg-smoke{animation:none}}
   svg.chart .market,svg.chart .sbf,svg.chart .sm{pointer-events:none}
   svg.chart .sb-puff{animation:sbPuff .45s ease-out forwards;transform-box:fill-box;transform-origin:center}
   @keyframes sbPuff{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.8)}}
@@ -1422,7 +1431,7 @@ function dayCard(i, open) {
 /* Linien-Diagramm über Spalten fester Breite */
 function chart(series, n, colW, h) {
   const all = series.flatMap(s => s.v).filter(v => v != null);
-  const extra = (forestOn || marketOn) && n > 1 ? 18 : 0; h += extra;          // Platz für die Bäume über der Kurve
+  const extra = (forestOn || marketOn || kingsOn) && n > 1 ? 22 : 0; h += extra;          // Platz für die Bäume über der Kurve
   const lo = Math.min(...all), hi = Math.max(...all), span = Math.max(hi - lo, 1), top = 24 + extra, bot = 22;
   const y = v => top + (h - top - bot) * (1 - (v - lo) / span);
   let out = '';
@@ -1433,7 +1442,7 @@ function chart(series, n, colW, h) {
   if (marketOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
-    const trk = [si === 0 && sleighOn ? 'sl-trk' : '', procOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', forestOn ? 'sc-trk' : ''].filter(Boolean).join(' ');
+    const trk = [si === 0 && kingsOn ? 'kg-trk' : '', si === 0 && sleighOn ? 'sl-trk' : '', procOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', forestOn ? 'sc-trk' : ''].filter(Boolean).join(' ');
     out += `<polyline ${trk ? `class="${trk}" ` : ''}data-i="${si}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}"/>`;
     s.v.forEach((v, i) => {
       if (v == null) return;
@@ -1446,14 +1455,16 @@ function chart(series, n, colW, h) {
   if (sbf) out += sbfHTML(ptsAll, sbf);
   if (smp) out += smHTML(ptsAll, smp);
   if (procOn && n > 1) out += `<g class="proc">${PROC_HTML()}</g>`;
+  if (kingsOn && n > 1) out += `<g class="kings" aria-hidden="true">${KINGS_HTML()}</g>`;
   if (sleighOn && n > 1) out += `<g class="sleigh" role="button" aria-label="${tr('Rentierschlitten antippen', 'Tap the reindeer sleigh')}" style="opacity:0"><g transform="translate(0 -7) scale(-.92 .92)">${SLEIGH_SVG}<rect x="-40" y="-24" width="80" height="34" fill="transparent"/></g></g>`;
   return `<svg class="chart" width="${n * colW}" height="${h}" style="display:block;overflow:visible">${out}</svg>`;
 }
 /* ---------- Rentierschlitten: fährt entlang der Temperaturkurven (Zeichnung aus der Radio-Seite) ---------- */
-let sleighOn = store.get('sleighOn', true);
+if (!store.get('xmasOffV1', false)) { store.set('sleighOn', false); store.set('marketOn', false); store.set('xmasOffV1', true); }
+let sleighOn = store.get('sleighOn', false);
 const SLEIGH_SVG = '<path d="M-14 -2 L-6 0" stroke="#d4a52a" stroke-width="1.2"/><g class="la" stroke="#6b4320" stroke-width="1.6" stroke-linecap="round"><path d="M-26 2 L-30 8 M-24 2 L-22 8 M-17 2 L-20 8 M-15 2 L-11 8"/></g><g class="lb" stroke="#6b4320" stroke-width="1.6" stroke-linecap="round"><path d="M-26 2 L-26 8 M-24 2 L-27 8 M-17 2 L-15 8 M-15 2 L-14 8"/></g><ellipse cx="-20.5" cy="-1" rx="8.5" ry="4.3" fill="#8b5a2b"/><path d="M-27 -3 L-24 -1 L-28 -9 L-31.5 -8 Z" fill="#8b5a2b"/><ellipse cx="-31.5" cy="-8" rx="4.4" ry="2.6" fill="#8b5a2b"/><circle cx="-35.6" cy="-7.6" r="1.1" fill="#2b1a0e"/><circle cx="-31" cy="-9" r=".7" fill="#1a1a1a"/><path d="M-29.5 -10 L-28 -15 M-28.6 -12.8 L-26.2 -13.6 M-31.5 -10.3 L-33 -15.5 M-32.3 -13.2 L-34.8 -13.6" stroke="#5a3a1e" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-12 -3 L-10 -5 L-11 -1 Z" fill="#f3ead8"/><path d="M-9 7 Q-12 4 -7.5 4 M-9 7 L33 7 Q36.5 7 36 3.5" stroke="#d4a52a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M0 3 L0 7 M26 3 L26 7" stroke="#d4a52a" stroke-width="1.2"/><path d="M-5 3 Q-9 -4 -3.5 -5 L4 -5 L6 -1.5 L29 -1.5 L31.5 -10 L35 -10 L34 3 Z" fill="#c62a20" stroke="#7d130d" stroke-width=".7"/><path d="M-3.5 -5 L4 -5 L6 -1.5 L29 -1.5" stroke="#d4a52a" stroke-width="1" fill="none"/><path d="M26 -2 Q25 -11 30 -12 Q34 -11 33 -2 Z" fill="#3f7a3a"/><path d="M28.5 -12 L31.5 -12" stroke="#d4a52a" stroke-width="1"/><ellipse cx="18" cy="-6" rx="6.2" ry="5.2" fill="#d22a20"/><path d="M12 -5.5 L24 -5.5" stroke="#222" stroke-width="1.2"/><rect x="17" y="-6.4" width="2" height="1.8" fill="#d4a52a"/><path d="M13.5 -8 L7 -4" stroke="#d22a20" stroke-width="2.4" stroke-linecap="round"/><circle cx="6.7" cy="-3.8" r="1.2" fill="#222"/><circle cx="16" cy="-13.5" r="3.3" fill="#f2c9a0"/><path d="M12.6 -13 Q12 -8.5 15.5 -7.8 Q19.3 -8.2 19.2 -12.4 Q16 -11 12.6 -13 Z" fill="#fff"/><path d="M12.4 -15.4 L19.6 -15.4 L22.8 -21 Z" fill="#d22a20"/><rect x="12" y="-16.6" width="8" height="2" rx="1" fill="#fff"/><circle cx="23" cy="-21" r="1.4" fill="#fff"/><circle cx="14.6" cy="-13.6" r=".55" fill="#222"/>';
 /* ---------- Christkindlmarkt: Stände mit Handwerkskunst und Punschausschank entlang der (oberen) Temperaturkurve ---------- */
-let marketOn = store.get('marketOn', true);
+let marketOn = store.get('marketOn', false);
 const marketGap = (i, n) => n < 10 ? i % 2 === 1 : i % 3 === 1;   // jede zweite (kurze Kurven) bzw. dritte Lücke
 const MK_LIGHTS = (w, y) => { let l = ''; const c = ['#ffd34d', '#ff6b6b', '#7fd1ff', '#9dff8a']; for (let k = 0, x = -w; x <= w + 0.1; x += w / 4, k++) l += `<circle class="mk-tw" style="animation-delay:${(k * 0.37) % 1.6}s" cx="${x.toFixed(1)}" cy="${(y + Math.abs(x) * 0.05).toFixed(1)}" r=".9" fill="${c[k % 4]}"/>`; return l; };
 function stallSVG(kind) {
@@ -1868,6 +1879,38 @@ function critterFrame(now, dt, still) {
   return running;
 }
 
+/* ---------- Heilige Drei Könige: reiten auf Kamelen entlang der Temperaturkurve, der Stern von Betlehem voraus ---------- */
+let kingsOn = store.get('kingsOn', true);
+const KING_SVG = ['<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#c62a20"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#7a1f9a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#7a1f9a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#f2c230" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#7a1f9a" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="-31.6" width="3.4" height="2.6" rx=".3" fill="#f2c230" stroke="#8a6410" stroke-width=".3"/><path d="M5.2 -30.4 h3.4" stroke="#8a6410" stroke-width=".3"/><circle cx="0.6" cy="-39" r="2.7" fill="#f2c9a0"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#f4f4f4"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#1e6fd9"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#1b8a4a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#1b8a4a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#c62a20" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#1b8a4a" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 -29 h2.6 l-.4 -2.4 h-1.8 Z" fill="#c0c6cc" stroke="#7a8086" stroke-width=".3"/><path class="kg-smoke" d="M6.9 -31.6 q-.8 -1.2 0 -2.4 q.8 -1.1 0 -2.2" stroke="#e8eaee" stroke-width=".5" fill="none"/><circle cx="0.6" cy="-39" r="2.7" fill="#d9a06b"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#e3a008"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#c62a20"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#c62a20"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#1e6fd9" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#c62a20" stroke-width="1.7" stroke-linecap="round"/><path d="M6 -29 q-.6 -1.6 .4 -2.8 h1.6 q1 1.2 .4 2.8 Z" fill="#8e44ad" stroke="#5a2370" stroke-width=".3"/><rect x="6.5" y="-32.6" width="1.4" height=".9" fill="#f2c230"/><circle cx="0.6" cy="-39" r="2.7" fill="#7a4a2a"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#2b1a0e"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>'];
+const KINGS_HTML = () => '<defs><linearGradient id="kgTail" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffd34d" stop-opacity=".9"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></linearGradient></defs>'
+  + '<g class="kstar"><path d="M0 0 L-30 6 L-30 4.6 Z" fill="url(#kgTail)"/><circle r="5" fill="#ffe9a0" opacity=".35" class="kg-glow"/><path d="M0 -3.6 L.9 -.9 L3.6 0 L.9 .9 L0 3.6 L-.9 .9 L-3.6 0 L-.9 -.9 Z" fill="#ffd34d" stroke="#e0a800" stroke-width=".3"/></g>'
+  + KING_SVG.map((k, i) => `<g class="king" data-off="${i * 30}" style="opacity:0"><g class="kb" transform="scale(.66)">${k}</g></g>`).join('');
+const kingPos = new WeakMap();
+function kingsFrame(now, dt, still) {
+  let running = false;
+  document.querySelectorAll('svg.chart .kings').forEach(g => {
+    const trk = g.parentNode.querySelector('.kg-trk'); if (!trk) return;
+    const r = g.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    const L = trk.getTotalLength(); if (!L) return;
+    let x = kingPos.has(g) ? kingPos.get(g) : L * (still ? 0.5 : 0.2);
+    if (!still) { x += dt * 0.012; if (x - 80 > L) x = -40; running = true; }       // gemächlich, ca. 12 px/s
+    kingPos.set(g, x);
+    g.querySelectorAll('.king').forEach((k, i) => {
+      const wx = x - (+k.dataset.off), c = Math.max(0, Math.min(L, wx)), p = trk.getPointAtLength(c);
+      const ph = still ? 0 : (now / 420 + i * 0.37) % 1, step = Math.floor(ph * 2) % 2;
+      const bob = still ? 0 : Math.sin(ph * Math.PI * 2) * 0.7, sway = still ? 0 : Math.sin(ph * Math.PI * 2) * 2.2;
+      k.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y - bob).toFixed(1)}) rotate(${sway.toFixed(1)} 0 -4)`);
+      k.style.opacity = Math.max(0, Math.min(1, Math.min(wx + 16, L + 16 - wx) / 16)).toFixed(2);
+      k.classList.toggle('ph', step === 1);
+    });
+    // Stern voraus, über dem ersten König
+    const st = g.querySelector('.kstar'), lead = x + 34, cl = Math.max(0, Math.min(L, lead)), sp = trk.getPointAtLength(cl);
+    st.setAttribute('transform', `translate(${sp.x.toFixed(1)} ${(sp.y - 38).toFixed(1)})`);
+    st.style.opacity = Math.max(0, Math.min(1, Math.min(lead + 10, L + 10 - lead) / 20)).toFixed(2);
+  });
+  return running;
+}
+
 /* ---------- Nikolaus und Krampusse: wandern entlang der Temperaturkurve ---------- */
 // standardmäßig ausgeschaltet; einmalig auch bei bereits gespeicherter Einstellung (einblenden unter Einstellungen → Figuren)
 if (!store.get('procOffV2', false)) { store.set('procOn', false); store.set('procOffV2', true); }
@@ -1972,6 +2015,7 @@ function sleighFrame(now) {
   const still = reducedMotion();
   let level = 0, pan = 0, running = false;
   const procRunning = procOn ? procFrame(now, dt, still) : (sleighSfx.krampus(0, 0), false);
+  const kingsRunning = kingsOn ? kingsFrame(now, dt, still) : false;
   const critRunning = forestOn ? critterFrame(now, dt, still) : false;
   const sbfRunning = forestOn ? sbfFrame(now, dt, still) : false;
   const smRunning = forestOn ? smFrame(now, dt, still) : false;
@@ -2005,10 +2049,10 @@ function sleighFrame(now) {
     return true;
   });
   sleighSfx.update(document.hidden ? 0 : level, pan);
-  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || smRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
+  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || smRunning || kingsRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
   else { sleighSfx.update(0, 0); sleighSfx.krampus(0, 0); }
 }
-function startSleighs() { if (!sleighRaf && (sleighOn || procOn || forestOn)) { sleighLast = 0; sleighRaf = requestAnimationFrame(sleighFrame); } }
+function startSleighs() { if (!sleighRaf && (sleighOn || procOn || forestOn || kingsOn)) { sleighLast = 0; sleighRaf = requestAnimationFrame(sleighFrame); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(sleighRaf); sleighRaf = 0; sleighSfx.update(0, 0); sleighSfx.krampus(0, 0); } else startSleighs(); });
 /* Antippen: Schlitten hält, „Ho, ho, ho!“, Pakete fliegen, dann geht es weiter */
 document.addEventListener('click', e => {
@@ -3081,6 +3125,8 @@ function viewSettings() {
       <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen eine Fuchsfamilie, Kinder beim Rodeln, eine Schneeballschlacht und Kinder, die einen Schneemann bauen.', 'Deep-snow conifers in groups along the temperature curves, with a fox family, children sledging, a snowball fight and children building a snowman in between.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Winterwald', 'Winter forest')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-forest="${v}" class="${forestOn === v ? 'on' : ''}" aria-pressed="${forestOn === v}">${t}</button>`).join('')}</div></div>
+    <div class="set-row"><b>👑 ${tr('Heilige Drei Könige', 'Three Kings')}<small>${tr('Reiten auf Kamelen mit Gold, Weihrauch und Myrrhe entlang der Temperaturkurve, der Stern von Betlehem voraus.', 'Ride camels with gold, frankincense and myrrh along the temperature curve, the Star of Bethlehem ahead.')}</small></b>
+      <div class="opts" role="group" aria-label="${tr('Heilige Drei Könige', 'Three Kings')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-kings="${v}" class="${kingsOn === v ? 'on' : ''}" aria-pressed="${kingsOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👹 ${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}<small>${tr('Wandern entlang der Temperaturkurve; Krampus antippen – er dreht sich um, wird riesig und brummt.', 'Walk along the temperature curve; tap a Krampus – he turns round, grows huge and growls.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-proc="${v}" class="${procOn === v ? 'on' : ''}" aria-pressed="${procOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🔔 ${tr('Geräusche', 'Sounds')}<small>${tr('Schlittenschellen, Kufen im Schnee und Kuhglocken der Krampusse, solange sie zu sehen sind; „Ho, ho, ho“ und Krampus-Brummen beim Antippen. Ton startet nach der ersten Berührung der Seite.', 'Sleigh bells, runners in the snow and the Krampus cowbells while they are in view; “Ho, ho, ho” and the Krampus growl when tapped. Sound starts after you first touch the page.')}</small></b>
@@ -3111,6 +3157,7 @@ function settingsClick(e) {
   if (b.dataset.wxbgstr) { wxBgStr = b.dataset.wxbgstr; store.set('wxBgStr', wxBgStr); applyWxBg(); render(); return; }
   if (b.dataset.market) { marketOn = b.dataset.market === 'true'; store.set('marketOn', marketOn); render(); return; }
   if (b.dataset.forest) { forestOn = b.dataset.forest === 'true'; store.set('forestOn', forestOn); render(); return; }
+  if (b.dataset.kings) { kingsOn = b.dataset.kings === 'true'; store.set('kingsOn', kingsOn); render(); return; }
   if (b.dataset.proc) { procOn = b.dataset.proc === 'true'; store.set('procOn', procOn); if (!procOn) sleighSfx.krampus(0, 0); render(); return; }
   if (b.dataset.sleighsnd) { sleighSnd = b.dataset.sleighsnd === 'true'; store.set('sleighSnd', sleighSnd); if (!sleighSnd) sleighSfx.update(0, 0); render(); return; }
   if (b.dataset.sleigh) { sleighOn = b.dataset.sleigh === 'true'; store.set('sleighOn', sleighOn); render(); return; }
