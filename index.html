@@ -427,6 +427,10 @@
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
   svg.chart .kings{pointer-events:none}
+  svg.chart .king{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  svg.chart .king:focus{outline:none}
+  svg.chart .king .cmouth{display:none}
+  svg.chart .king.roar .cmouth{display:inline}
   svg.chart .king .lb{display:none}
   svg.chart .king.ph .la{display:none}
   svg.chart .king.ph .lb{display:inline}
@@ -1881,11 +1885,12 @@ function critterFrame(now, dt, still) {
 
 /* ---------- Heilige Drei Könige: reiten auf Kamelen entlang der Temperaturkurve, der Stern von Betlehem voraus ---------- */
 let kingsOn = store.get('kingsOn', true);
-const KING_SVG = ['<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#c62a20"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#7a1f9a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#7a1f9a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#f2c230" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#7a1f9a" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="-31.6" width="3.4" height="2.6" rx=".3" fill="#f2c230" stroke="#8a6410" stroke-width=".3"/><path d="M5.2 -30.4 h3.4" stroke="#8a6410" stroke-width=".3"/><circle cx="0.6" cy="-39" r="2.7" fill="#f2c9a0"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#f4f4f4"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#1e6fd9"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#1b8a4a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#1b8a4a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#c62a20" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#1b8a4a" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 -29 h2.6 l-.4 -2.4 h-1.8 Z" fill="#c0c6cc" stroke="#7a8086" stroke-width=".3"/><path class="kg-smoke" d="M6.9 -31.6 q-.8 -1.2 0 -2.4 q.8 -1.1 0 -2.2" stroke="#e8eaee" stroke-width=".5" fill="none"/><circle cx="0.6" cy="-39" r="2.7" fill="#d9a06b"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#e3a008"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#c62a20"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#c62a20"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#1e6fd9" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#c62a20" stroke-width="1.7" stroke-linecap="round"/><path d="M6 -29 q-.6 -1.6 .4 -2.8 h1.6 q1 1.2 .4 2.8 Z" fill="#8e44ad" stroke="#5a2370" stroke-width=".3"/><rect x="6.5" y="-32.6" width="1.4" height=".9" fill="#f2c230"/><circle cx="0.6" cy="-39" r="2.7" fill="#7a4a2a"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#2b1a0e"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>'];
+const KING_SVG = ['<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#c62a20"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#7a1f9a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#7a1f9a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#f2c230" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#7a1f9a" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="-31.6" width="3.4" height="2.6" rx=".3" fill="#f2c230" stroke="#8a6410" stroke-width=".3"/><path d="M5.2 -30.4 h3.4" stroke="#8a6410" stroke-width=".3"/><circle cx="0.6" cy="-39" r="2.7" fill="#f2c9a0"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#f4f4f4"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#1e6fd9"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#1b8a4a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#1b8a4a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#c62a20" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#1b8a4a" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 -29 h2.6 l-.4 -2.4 h-1.8 Z" fill="#c0c6cc" stroke="#7a8086" stroke-width=".3"/><path class="kg-smoke" d="M6.9 -31.6 q-.8 -1.2 0 -2.4 q.8 -1.1 0 -2.2" stroke="#e8eaee" stroke-width=".5" fill="none"/><circle cx="0.6" cy="-39" r="2.7" fill="#d9a06b"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#e3a008"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#c62a20"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#c62a20"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#1e6fd9" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#c62a20" stroke-width="1.7" stroke-linecap="round"/><path d="M6 -29 q-.6 -1.6 .4 -2.8 h1.6 q1 1.2 .4 2.8 Z" fill="#8e44ad" stroke="#5a2370" stroke-width=".3"/><rect x="6.5" y="-32.6" width="1.4" height=".9" fill="#f2c230"/><circle cx="0.6" cy="-39" r="2.7" fill="#7a4a2a"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#2b1a0e"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>'];
 const KINGS_HTML = () => '<defs><linearGradient id="kgTail" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffd34d" stop-opacity=".9"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></linearGradient></defs>'
   + '<g class="kstar"><path d="M0 0 L-30 6 L-30 4.6 Z" fill="url(#kgTail)"/><circle r="5" fill="#ffe9a0" opacity=".35" class="kg-glow"/><path d="M0 -3.6 L.9 -.9 L3.6 0 L.9 .9 L0 3.6 L-.9 .9 L-3.6 0 L-.9 -.9 Z" fill="#ffd34d" stroke="#e0a800" stroke-width=".3"/></g>'
-  + KING_SVG.map((k, i) => `<g class="king" data-off="${i * 30}" style="opacity:0"><g class="kb" transform="scale(.66)">${k}</g></g>`).join('');
-const kingPos = new WeakMap();
+  + KING_SVG.map((k, i) => `<g class="king" role="button" aria-label="${tr('Kamel antippen', 'Tap the camel')}" data-off="${i * 30}" style="opacity:0"><g class="kb" transform="scale(.66)">${k}<rect x="-14" y="-47" width="40" height="48" fill="transparent"/></g></g>`).join('');
+const kingPos = new WeakMap(), kingStop = new WeakMap();
+const ROAR_WIN = [[50, 950], [1250, 2150]];   // zweimal Brüllen (ms nach dem Antippen)
 function kingsFrame(now, dt, still) {
   let running = false;
   document.querySelectorAll('svg.chart .kings').forEach(g => {
@@ -1893,12 +1898,18 @@ function kingsFrame(now, dt, still) {
     const r = g.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
     const L = trk.getTotalLength(); if (!L) return;
     let x = kingPos.has(g) ? kingPos.get(g) : L * (still ? 0.5 : 0.2);
-    if (!still) { x += dt * 0.012; if (x - 80 > L) x = -40; running = true; }       // gemächlich, ca. 12 px/s
+    const stopped = now < (kingStop.get(g) || 0);
+    if (!still && !stopped) { x += dt * 0.012; if (x - 80 > L) x = -40; }       // gemächlich, ca. 12 px/s
+    if (!still || stopped) running = true;
     kingPos.set(g, x);
     g.querySelectorAll('.king').forEach((k, i) => {
       const wx = x - (+k.dataset.off), c = Math.max(0, Math.min(L, wx)), p = trk.getPointAtLength(c);
-      const ph = still ? 0 : (now / 420 + i * 0.37) % 1, step = Math.floor(ph * 2) % 2;
-      const bob = still ? 0 : Math.sin(ph * Math.PI * 2) * 0.7, sway = still ? 0 : Math.sin(ph * Math.PI * 2) * 2.2;
+      const moving = !still && !stopped, ph = moving ? (now / 420 + i * 0.37) % 1 : 0, step = Math.floor(ph * 2) % 2;
+      const bob = moving ? Math.sin(ph * Math.PI * 2) * 0.7 : 0, sway = moving ? Math.sin(ph * Math.PI * 2) * 2.2 : 0;
+      const rt = k._roarT ? now - k._roarT : -1, roar = ROAR_WIN.some(([a, b]) => rt >= a && rt <= b);
+      const hd = k.querySelector('.chead');
+      if (hd) hd.setAttribute('transform', roar ? `rotate(${(-24 - Math.sin(rt / 60) * 3).toFixed(1)} 10 -17)` : '');
+      k.classList.toggle('roar', roar);
       k.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y - bob).toFixed(1)}) rotate(${sway.toFixed(1)} 0 -4)`);
       k.style.opacity = Math.max(0, Math.min(1, Math.min(wx + 16, L + 16 - wx) / 16)).toFixed(2);
       k.classList.toggle('ph', step === 1);
@@ -1910,6 +1921,16 @@ function kingsFrame(now, dt, still) {
   });
   return running;
 }
+
+document.addEventListener('click', e => {
+  const k = e.target.closest && e.target.closest('svg.chart .king'); if (!k) return;
+  e.stopPropagation(); e.preventDefault();
+  const g = k.closest('.kings'), now = performance.now();
+  if ((kingStop.get(g) || 0) > now) return;
+  kingStop.set(g, now + 2700); k._roarT = now;
+  sleighSfx.camel();
+  startSleighs();
+}, true);
 
 /* ---------- Nikolaus und Krampusse: wandern entlang der Temperaturkurve ---------- */
 // standardmäßig ausgeschaltet; einmalig auch bei bereits gespeicherter Einstellung (einblenden unter Einstellungen → Figuren)
@@ -2183,7 +2204,7 @@ const sleighSfx = (() => {
     return C;
   }
   // Ton ist erst nach einer Berührung erlaubt
-  const unlock = () => { if (!sleighSnd || !(sleighOn || procOn)) return; if (init()) { if (C.state === 'suspended') C.resume(); loadHo(); loadBells(); loadLaugh(); loadCow(); } };
+  const unlock = () => { if (!sleighSnd || !(sleighOn || procOn || kingsOn)) return; if (init()) { if (C.state === 'suspended') C.resume(); loadHo(); loadBells(); loadLaugh(); loadCow(); } };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
   function stride(t) {
     const hits = bellLoop ? 0 : 2 + Math.floor(Math.random() * 3);
@@ -2226,6 +2247,31 @@ const sleighSfx = (() => {
       const play = buf => { const src = C.createBufferSource(), g = C.createGain(); src.buffer = buf; src.playbackRate.value = rate; g.gain.value = 1; src.connect(g).connect(C.destination); src.start(C.currentTime + 0.03, p[0], p[1] - p[0]); };
       if (laughBuf) play(laughBuf); else loadLaugh().then(b => b && play(b));
       return (p[1] - p[0]) / rate * 1000;
+    },
+    // Dromedar brüllt zweimal: tiefes, gurgelndes Röhren (Sägezahn mit Tonhöhenbogen, Gurgel-Modulation, Formanten, Atemrauschen)
+    camel() {
+      if (!sleighSnd || !init()) return;
+      if (C.state === 'suspended') C.resume();
+      const t0 = C.currentTime + 0.05;
+      [0, 1.2].forEach((dt, k) => {
+        const t = t0 + dt, dur = 0.9, f0 = 112 - k * 10;
+        const out = C.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.85, t + 0.08);
+        out.gain.setValueAtTime(0.85, t + dur - 0.25); out.gain.linearRampToValueAtTime(0, t + dur); out.connect(C.destination);
+        const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; lp.connect(out);
+        const am = C.createGain(); am.gain.value = 0.55; am.connect(lp);
+        const lfo = C.createOscillator(), lg = C.createGain(); lfo.frequency.value = 24 + k * 5; lg.gain.value = 0.45; lfo.connect(lg).connect(am.gain);
+        const voice = C.createGain(); voice.gain.value = 1;
+        [[520, 3, 1.3], [1150, 5, 0.6], [2400, 6, 0.15]].forEach(([f, q, a]) => { const bp = C.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const ga = C.createGain(); ga.gain.value = a; voice.connect(bp).connect(ga).connect(am); });
+        const o1 = C.createOscillator(); o1.type = 'sawtooth';
+        o1.frequency.setValueAtTime(f0, t); o1.frequency.linearRampToValueAtTime(f0 * 1.45, t + 0.28); o1.frequency.exponentialRampToValueAtTime(f0 * 0.7, t + dur);
+        const o2 = C.createOscillator(); o2.type = 'square';
+        o2.frequency.setValueAtTime(f0 / 2, t); o2.frequency.linearRampToValueAtTime(f0 * 0.72, t + 0.28); o2.frequency.exponentialRampToValueAtTime(f0 * 0.35, t + dur);
+        const g2 = C.createGain(); g2.gain.value = 0.35; o1.connect(voice); o2.connect(g2).connect(voice);
+        const nb = C.createBuffer(1, Math.floor(C.sampleRate * dur), C.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        const ns = C.createBufferSource(); ns.buffer = nb; const nf = C.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 800; nf.Q.value = 0.8; const ng = C.createGain(); ng.gain.value = 0.14;
+        ns.connect(nf).connect(ng).connect(am);
+        [o1, o2, lfo, ns].forEach(n => { n.start(t); n.stop(t + dur + 0.05); });
+      });
     },
     whoosh() {
       if (!sleighSnd || !init() || C.state !== 'running') return;
