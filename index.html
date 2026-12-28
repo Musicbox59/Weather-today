@@ -439,6 +439,8 @@
   svg.chart .king{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
   svg.chart .king:focus{outline:none}
   svg.chart .king .cmouth{display:none}
+  svg.chart .kg-bubble{pointer-events:none}
+  svg.chart .kg-bubble text{font:600 6.2px Inter,system-ui,sans-serif;fill:#5a3a10;stroke:none}
   svg.chart .king.roar .cmouth{display:inline}
   svg.chart .king .lb{display:none}
   svg.chart .king.ph .la{display:none}
@@ -1991,7 +1993,8 @@ let kingsOn = store.get('kingsOn', true);
 const KING_SVG = ['<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#c62a20"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#7a1f9a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#7a1f9a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#f2c230" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#7a1f9a" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="-31.6" width="3.4" height="2.6" rx=".3" fill="#f2c230" stroke="#8a6410" stroke-width=".3"/><path d="M5.2 -30.4 h3.4" stroke="#8a6410" stroke-width=".3"/><circle cx="0.6" cy="-39" r="2.7" fill="#f2c9a0"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#f4f4f4"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#1e6fd9"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#1b8a4a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#1b8a4a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#c62a20" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#1b8a4a" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 -29 h2.6 l-.4 -2.4 h-1.8 Z" fill="#c0c6cc" stroke="#7a8086" stroke-width=".3"/><path class="kg-smoke" d="M6.9 -31.6 q-.8 -1.2 0 -2.4 q.8 -1.1 0 -2.2" stroke="#e8eaee" stroke-width=".5" fill="none"/><circle cx="0.6" cy="-39" r="2.7" fill="#d9a06b"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#e3a008"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#c62a20"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#c62a20"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#1e6fd9" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#c62a20" stroke-width="1.7" stroke-linecap="round"/><path d="M6 -29 q-.6 -1.6 .4 -2.8 h1.6 q1 1.2 .4 2.8 Z" fill="#8e44ad" stroke="#5a2370" stroke-width=".3"/><rect x="6.5" y="-32.6" width="1.4" height=".9" fill="#f2c230"/><circle cx="0.6" cy="-39" r="2.7" fill="#7a4a2a"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#2b1a0e"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>'];
 const KINGS_HTML = () => '<defs><linearGradient id="kgTail" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffd34d" stop-opacity=".9"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></linearGradient></defs>'
   + '<g class="kstar"><path d="M0 0 L-30 6 L-30 4.6 Z" fill="url(#kgTail)"/><circle r="5" fill="#ffe9a0" opacity=".35" class="kg-glow"/><path d="M0 -3.6 L.9 -.9 L3.6 0 L.9 .9 L0 3.6 L-.9 .9 L-3.6 0 L-.9 -.9 Z" fill="#ffd34d" stroke="#e0a800" stroke-width=".3"/></g>'
-  + KING_SVG.map((k, i) => `<g class="king" role="button" aria-label="${tr('Kamel antippen', 'Tap the camel')}" data-off="${i * 30}" style="opacity:0"><g class="kb" transform="scale(.66)">${k}<rect x="-14" y="-47" width="40" height="48" fill="transparent"/></g></g>`).join('');
+  + KING_SVG.map((k, i) => `<g class="king" role="button" aria-label="${tr('König antippen: Neujahrsspruch – Kamel antippen: Brüllen', 'Tap the king: New Year verse – tap the camel: roar')}" data-off="${i * 30}" style="opacity:0"><g class="kb" transform="scale(.66)">${k}<rect class="hit-camel" x="-14" y="-24" width="40" height="25" fill="transparent"/><rect class="hit-king" x="-7" y="-47" width="16" height="24" fill="transparent"/></g></g>`).join('')
+  + '<g class="kg-bubble" style="display:none"><rect rx="4" fill="#fffdf4" stroke="#d4a52a" stroke-width=".8"/><path class="tail" fill="#fffdf4" stroke="#d4a52a" stroke-width=".8"/><text class="l1"></text><text class="l2"></text></g>';
 const kingPos = new WeakMap(), kingStop = new WeakMap();
 const ROAR_WIN = [[50, 950], [1250, 2150]];   // zweimal Brüllen (ms nach dem Antippen)
 function kingsFrame(now, dt, still) {
@@ -2030,10 +2033,52 @@ document.addEventListener('click', e => {
   e.stopPropagation(); e.preventDefault();
   const g = k.closest('.kings'), now = performance.now();
   if ((kingStop.get(g) || 0) > now) return;
-  kingStop.set(g, now + 2700); k._roarT = now;
+  if (e.target.closest('.hit-king')) { kingsVerse(k, g); return; }      // König: Neujahrsspruch
+  kingStop.set(g, now + 2700); k._roarT = now;                          // Kamel: brüllt zweimal
   sleighSfx.camel();
   startSleighs();
 }, true);
+/* Sternsinger-Spruch der Heiligen Drei Könige, gesprochen mit männlicher Stimme (Sprachausgabe des Browsers) */
+const KINGS_VERSE = () => LANG === 'en' ? ['Health and strength in the new year', 'wish you Caspar, Melchior and Balthasar.']
+  : ['Gesundheit und Kraft im neuen Jahr,', 'wünschen euch Caspar, Melchior und Balthasar.'];
+function maleVoice(lang) {
+  const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => (v.lang || '').replace('_', '-').toLowerCase().startsWith(lang));
+  const male = /(markus|yannick|viktor|stefan|conrad|killian|jonas|hans|bernd|günter|guenter|reed|rocko|grandpa|daniel|aaron|arthur|fred|alex|thomas|oliver|george|ryan|guy|male|mann)/i;
+  return vs.find(v => male.test(v.name)) || null;
+}
+function kingsVerse(k, g) {
+  const now = performance.now(), lines = KINGS_VERSE();
+  kingStop.set(g, now + 7000);
+  // Sprechblase über dem angetippten König
+  const bub = g.querySelector('.kg-bubble'), m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(k.getAttribute('transform') || '');
+  if (bub && m) {
+    const svg = g.ownerSVGElement, W = +svg.getAttribute('width'), kx = +m[1], ky = +m[2];
+    const t1 = bub.querySelector('.l1'), t2 = bub.querySelector('.l2'); t1.textContent = lines[0]; t2.textContent = lines[1];
+    bub.style.display = '';
+    const w = Math.max(t1.getComputedTextLength(), t2.getComputedTextLength()) + 12, h = 21;
+    // im sichtbaren Ausschnitt halten (das Diagramm ist breiter als der Bildschirm und waagrecht scrollbar)
+    const sc = svg.closest('.hscroll'), sr = svg.getBoundingClientRect(), vr = (sc || svg).getBoundingClientRect();
+    const visL = Math.max(0, vr.left - sr.left), visR = Math.min(W, vr.right - sr.left);
+    const bx = Math.max(visL + 2, Math.min(visR - w - 2, kx - w / 2)), by = Math.max(2, ky - 34 - h);
+    const rc = bub.querySelector('rect'); rc.setAttribute('x', bx); rc.setAttribute('y', by); rc.setAttribute('width', w); rc.setAttribute('height', h);
+    t1.setAttribute('x', bx + 6); t1.setAttribute('y', by + 8.5); t2.setAttribute('x', bx + 6); t2.setAttribute('y', by + 16.5);
+    const tx = Math.max(bx + 5, Math.min(bx + w - 5, kx));
+    bub.querySelector('.tail').setAttribute('d', `M${tx - 3} ${by + h - .5} L${kx} ${ky - 30} L${tx + 3} ${by + h - .5} Z`);
+    clearTimeout(bub._t); bub._t = setTimeout(() => { bub.style.display = 'none'; }, 7000);
+  }
+  const done = () => { kingStop.set(g, performance.now() + 400); if (bub) { clearTimeout(bub._t); bub._t = setTimeout(() => { bub.style.display = 'none'; }, 900); } startSleighs(); };
+  if (!sleighSnd) { toast(tr('Geräusche sind ausgeschaltet (Einstellungen → Figuren).', 'Sounds are switched off (Settings → Characters).')); setTimeout(done, 4000); startSleighs(); return; }
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setTimeout(done, 4000); startSleighs(); return; }
+  speechSynthesis.cancel(); if (typeof setSpeaking === 'function') setSpeaking(false);
+  const lang = LANG === 'en' ? 'en' : 'de', u = new SpeechSynthesisUtterance(lines.join(' '));
+  u.lang = lang === 'en' ? 'en-GB' : 'de-DE';
+  const v = maleVoice(lang);
+  if (v) { u.voice = v; u.pitch = 0.9; } else u.pitch = 0.55;        // ohne männliche Stimme: tiefer sprechen
+  u.rate = 0.88;
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+  startSleighs();
+}
 
 /* ---------- Nikolaus und Krampusse: wandern entlang der Temperaturkurve ---------- */
 // standardmäßig ausgeschaltet; einmalig auch bei bereits gespeicherter Einstellung (einblenden unter Einstellungen → Figuren)
