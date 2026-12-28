@@ -427,7 +427,11 @@
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
   svg.chart .kings{pointer-events:none}
-  svg.chart .nb{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  svg.chart .nb{pointer-events:none}
+  svg.chart .nbm{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  svg.chart .nbm .lb{display:none}
+  svg.chart .nbm.ph .la{display:none}
+  svg.chart .nbm.ph .lb{display:inline}
   svg.chart .nb:focus{outline:none}
   svg.chart .nb-note{font:700 7px system-ui,sans-serif;stroke:none;animation:nbNote 1.4s ease-out forwards}
   @keyframes nbNote{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(5px,-14px)}}
@@ -1448,12 +1452,12 @@ function chart(series, n, colW, h) {
   const ptsAll = series.map(s => s.v.map((v, i) => v == null ? null : [i * colW + colW / 2, y(v)]).filter(Boolean));
   const sbf = forestOn && n > 1 ? sbfPick(ptsAll) : null;      // Platz für die Schneeballschlacht
   const smp = forestOn && n > 1 ? smPick(ptsAll, sbf) : null;  // Platz für den Schneemann
-  const nbp = nbOn && n > 1 ? nbPick(ptsAll, sbf, smp) : null;   // Platz für die Neujahrsbläser
+  const nbp = null;   // Neujahrsbläser marschieren entlang der Kurve (kein fester Platz)
   if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n, sbf, smp, nbp);
   if (marketOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
-    const trk = [si === 0 && kingsOn ? 'kg-trk' : '', si === 0 && sleighOn ? 'sl-trk' : '', procOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', forestOn ? 'sc-trk' : ''].filter(Boolean).join(' ');
+    const trk = [si === 0 && nbOn ? 'nb-trk' : '', si === 0 && kingsOn ? 'kg-trk' : '', si === 0 && sleighOn ? 'sl-trk' : '', procOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', forestOn ? 'sc-trk' : ''].filter(Boolean).join(' ');
     out += `<polyline ${trk ? `class="${trk}" ` : ''}data-i="${si}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}"/>`;
     s.v.forEach((v, i) => {
       if (v == null) return;
@@ -1465,7 +1469,7 @@ function chart(series, n, colW, h) {
   if (forestOn && n > 1) out += crittersHTML(ptsAll, colW, n);
   if (sbf) out += sbfHTML(ptsAll, sbf);
   if (smp) out += smHTML(ptsAll, smp);
-  if (nbp) out += nbHTML(ptsAll, nbp);
+  if (nbOn && n > 1) out += nbHTML();
   if (procOn && n > 1) out += `<g class="proc">${PROC_HTML()}</g>`;
   if (kingsOn && n > 1) out += `<g class="kings" aria-hidden="true">${KINGS_HTML()}</g>`;
   if (sleighOn && n > 1) out += `<g class="sleigh" role="button" aria-label="${tr('Rentierschlitten antippen', 'Tap the reindeer sleigh')}" style="opacity:0"><g transform="translate(0 -7) scale(-.92 .92)">${SLEIGH_SVG}<rect x="-40" y="-24" width="80" height="34" fill="transparent"/></g></g>`;
@@ -1915,55 +1919,61 @@ const NB_INS = {
   tuba: '<path d="M2.6 -16.6 L3.8 -14.2" stroke="#e0b030" stroke-width=".7"/><ellipse cx="4" cy="-10.6" rx="2.8" ry="3.8" fill="#f2c230" stroke="#b8860b" stroke-width=".3"/>'
     + '<path d="M3.4 -13.8 L1.8 -21.4 H7.2 L5.2 -13.8 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".3"/><ellipse cx="4.5" cy="-21.4" rx="2.7" ry=".7" fill="#b8860b"/><circle cx="5.4" cy="-11.6" r=".85" fill="#f2c9a0"/>'
 };
-const NB_MAN = (coat, ins) => `<path d="M-1 -6 L-1.6 0 M1.2 -6 L1.8 0" stroke="#2b2b2b" stroke-width="1.8" stroke-linecap="round"/>`
+const NB_MAN = (coat, ins) => `<g class="la"><path d="M-1 -6 L-2.4 0 M1.2 -6 L2.6 0" stroke="#2b2b2b" stroke-width="1.8" stroke-linecap="round"/></g><g class="lb"><path d="M-1 -6 L-0.2 0 M1.2 -6 L0.4 0" stroke="#2b2b2b" stroke-width="1.8" stroke-linecap="round"/></g>`
   + `<path d="M-2.6 -6 Q-3 -14.6 0.3 -15.1 Q3.4 -14.6 3 -6 Z" fill="${coat}"/><path d="M0.3 -14.6 V-6.4" stroke="rgba(0,0,0,.25)" stroke-width=".4"/>`
   + `<circle cx="0.4" cy="-17.4" r="2.4" fill="#f2c9a0"/><circle cx="1.5" cy="-17.8" r=".33" fill="#222"/>`
   + `<path d="M-2.4 -18.7 Q-2.2 -21.6 0.4 -21.6 Q3 -21.6 3 -18.7 Z" fill="#2f4a2a"/><rect x="-3.6" y="-19" width="8" height=".9" rx=".3" fill="#2f4a2a"/><path d="M-2 -20.4 l-1.3 -3.2 l.7 -.1 l.9 3" fill="#7a6a58"/>`
-  + `<g class="ins" ${ins === 'tuba' ? '' : 'transform="rotate(38 2.6 -16.8)"'}><path d="M0.6 -13 Q3 -13.6 ${ins === 'tuba' ? '5 -12' : '5.4 -15.8'}" stroke="${coat}" stroke-width="1.6" stroke-linecap="round" fill="none"/>${NB_INS[ins]}</g>`;
-function nbHTML(ptsAll, nbp) {
-  const pts = ptsAll[nbp.si], xm = (pts[nbp.i][0] + pts[nbp.i + 1][0]) / 2;
+  + `<g class="ins" ${ins === 'tuba' ? '' : 'transform="rotate(38 2.6 -16.8)"'}><path d="M0.6 -13 Q3 -13.6 ${ins === 'tuba' ? '5 -12' : '5.4 -15.8'}" stroke="${coat}" stroke-width="1.6" stroke-linecap="round" fill="none"/>${NB_INS[ins]}</g><rect x="-4.5" y="-23" width="13" height="24" fill="transparent"/>`;
+function nbHTML() {
   const band = [['trp', '#3f5a3a'], ['trp', '#2c3e50'], ['flg', '#5a3a2a'], ['tuba', '#3f5a3a']];
   return `<g class="nb" role="button" aria-label="${tr('Neujahrsanblasen – antippen für Musik', 'New Year brass – tap for music')}">`
-    + band.map(([ins, coat], k) => { const x = xm - 18 + k * 12, y = yOn(pts, x) + 0.6; return `<g class="nbm" data-ins="${ins}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1.15)">${NB_MAN(coat, ins)}</g>`; }).join('')
-    + `<rect x="${(xm - 24).toFixed(1)}" y="${(yOn(pts, xm) - 30).toFixed(1)}" width="50" height="32" fill="transparent"/><g class="nbnotes"></g></g>`;
+    + band.map(([ins, coat], k) => `<g class="nbm" data-ins="${ins}" data-off="${k * 13}" style="opacity:0">${NB_MAN(coat, ins)}</g>`).join('')
+    + '<g class="nbnotes"></g></g>';
 }
 const nbState = new WeakMap();
 function nbFrame(now, dt, still) {
   let running = false;
   document.querySelectorAll('svg.chart .nb').forEach(g => {
-    const S = nbState.get(g); if (!S || now > S.until) { if (S && S.on) { S.on = false; nbPose(g, false, 0); } return; }
-    running = true;
-    const beat = (now - S.t0) / (60000 / NB_BPM);
-    nbPose(g, true, still ? 0 : Math.sin(beat * Math.PI) * 2.5);
-    if (!still && now > S.nextNote) {          // Noten steigen aus den Schalltrichtern
+    const trk = g.parentNode.querySelector('.nb-trk'); if (!trk) return;
+    const r = g.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    const L = trk.getTotalLength(); if (!L) return;
+    let S = nbState.get(g);
+    if (!S) { S = { x: L * (still ? 0.35 : 0.12), until: 0, t0: 0, nextNote: 0 }; nbState.set(g, S); }
+    const playing = now < S.until;
+    if (!still && !playing) { S.x += dt * 0.014; if (S.x - 50 > L) S.x = -20; }      // Marschtempo, ca. 14 px/s
+    if (!still || playing) running = true;
+    const beat = playing ? (now - S.t0) / (60000 / NB_BPM) : 0, sway = playing && !still ? Math.sin(beat * Math.PI) * 2.5 : 0;
+    g.querySelectorAll('.nbm').forEach((m, k) => {
+      const wx = S.x - (+m.dataset.off), c = Math.max(0, Math.min(L, wx)), p = trk.getPointAtLength(c);
+      const walking = !still && !playing, step = walking ? Math.floor(now / 260 + k * 0.5) % 2 : 0;
+      const lean = playing ? (k % 2 ? -sway : sway) * 0.5 : 0;
+      m.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + 0.6 - (step ? 0.6 : 0)).toFixed(1)}) scale(1.15) rotate(${lean.toFixed(1)})`);
+      m.style.opacity = Math.max(0, Math.min(1, Math.min(wx + 12, L + 12 - wx) / 12)).toFixed(2);
+      m.classList.toggle('ph', step === 1);
+      const ins = m.querySelector('.ins');
+      if (m.dataset.ins !== 'tuba') ins.setAttribute('transform', playing ? `rotate(${(-12 + (k % 2 ? sway : -sway)).toFixed(1)} 2.6 -16.8)` : 'rotate(38 2.6 -16.8)');
+      m._p = p;
+    });
+    if (playing && !still && now > S.nextNote) {          // Noten steigen aus den Schalltrichtern
       S.nextNote = now + 280 + Math.random() * 200;
-      const ms = [...g.querySelectorAll('.nbm')], m = ms[Math.floor(Math.random() * ms.length)], bb = m.getBBox(), tf = m.getAttribute('transform');
-      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      const mx = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(tf);
+      const ms = [...g.querySelectorAll('.nbm')].filter(m => m._p && +m.style.opacity > 0.5); if (!ms.length) return;
+      const m = ms[Math.floor(Math.random() * ms.length)], t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       t.textContent = Math.random() < 0.5 ? '♪' : '♫'; t.setAttribute('class', 'nb-note');
-      t.setAttribute('x', (+mx[1] + (m.dataset.ins === 'tuba' ? 5 : 13)).toFixed(1)); t.setAttribute('y', (+mx[2] - (m.dataset.ins === 'tuba' ? 26 : 21)).toFixed(1));
+      t.setAttribute('x', (m._p.x + (m.dataset.ins === 'tuba' ? 5 : 13)).toFixed(1)); t.setAttribute('y', (m._p.y - (m.dataset.ins === 'tuba' ? 26 : 21)).toFixed(1));
       t.setAttribute('fill', ['#d4a52a', '#c62a20', '#1e6fd9'][Math.floor(Math.random() * 3)]);
       g.querySelector('.nbnotes').appendChild(t); setTimeout(() => t.remove(), 1500);
     }
   });
   return running;
 }
-function nbPose(g, playing, sway) {
-  g.querySelectorAll('.nbm').forEach((m, k) => {
-    const ins = m.querySelector('.ins'), body = m;
-    if (m.dataset.ins !== 'tuba') ins.setAttribute('transform', playing ? `rotate(${(-12 + (k % 2 ? sway : -sway)).toFixed(1)} 2.6 -16.8)` : 'rotate(38 2.6 -16.8)');
-    const base = body.getAttribute('transform').replace(/ rotate\([^)]*\)/, '');
-    body.setAttribute('transform', playing ? `${base} rotate(${(k % 2 ? -sway : sway) * 0.5} 0 0)` : base);
-  });
-}
 document.addEventListener('click', e => {
   const g = e.target.closest && e.target.closest('svg.chart .nb'); if (!g) return;
   e.stopPropagation(); e.preventDefault();
-  const now = performance.now(), S = nbState.get(g);
-  if (S && S.on && now < S.until) { S.until = 0; sleighSfx.brassStop(); startSleighs(); return; }       // nochmal tippen = aufhören
+  const now = performance.now(), S = nbState.get(g); if (!S) return;
+  if (now < S.until) { S.until = 0; sleighSfx.brassStop(); startSleighs(); return; }       // nochmal tippen = aufhören
   if (!sleighSnd) toast(tr('Geräusche sind ausgeschaltet (Einstellungen → Figuren).', 'Sounds are switched off (Settings → Characters).'));
-  const ms = sleighSfx.brass() || NB_LEN_MS;
-  nbState.set(g, { on: true, t0: now, until: now + ms, nextNote: now + 200 });
+  const ms = sleighSfx.brass() || 5600;
+  Object.assign(S, { t0: now, until: now + ms, nextNote: now + 200 });   // stehen bleiben und spielen
   startSleighs();
 }, true);
 
@@ -1976,7 +1986,8 @@ const NB_BASS = [[46, 2], [51, 2], [41, 2], [46, 2], [41, 2], [46, 2], [51, 2], 
 const NB_LEN_MS = NB_MEL.reduce((a, n) => a + n[1], 0) * 60000 / NB_BPM + 600;
 
 /* ---------- Heilige Drei Könige: reiten auf Kamelen entlang der Temperaturkurve, der Stern von Betlehem voraus ---------- */
-let kingsOn = store.get('kingsOn', true);
+if (!store.get('kingsOffV1', false)) { store.set('kingsOn', false); store.set('kingsOffV1', true); }
+let kingsOn = store.get('kingsOn', false);
 const KING_SVG = ['<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#c62a20"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#7a1f9a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#7a1f9a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#f2c230" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#7a1f9a" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="-31.6" width="3.4" height="2.6" rx=".3" fill="#f2c230" stroke="#8a6410" stroke-width=".3"/><path d="M5.2 -30.4 h3.4" stroke="#8a6410" stroke-width=".3"/><circle cx="0.6" cy="-39" r="2.7" fill="#f2c9a0"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#f4f4f4"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#1e6fd9"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#1b8a4a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#1b8a4a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#c62a20" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#1b8a4a" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 -29 h2.6 l-.4 -2.4 h-1.8 Z" fill="#c0c6cc" stroke="#7a8086" stroke-width=".3"/><path class="kg-smoke" d="M6.9 -31.6 q-.8 -1.2 0 -2.4 q.8 -1.1 0 -2.2" stroke="#e8eaee" stroke-width=".5" fill="none"/><circle cx="0.6" cy="-39" r="2.7" fill="#d9a06b"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#e3a008"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#c62a20"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#c62a20"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#1e6fd9" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#c62a20" stroke-width="1.7" stroke-linecap="round"/><path d="M6 -29 q-.6 -1.6 .4 -2.8 h1.6 q1 1.2 .4 2.8 Z" fill="#8e44ad" stroke="#5a2370" stroke-width=".3"/><rect x="6.5" y="-32.6" width="1.4" height=".9" fill="#f2c230"/><circle cx="0.6" cy="-39" r="2.7" fill="#7a4a2a"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#2b1a0e"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>'];
 const KINGS_HTML = () => '<defs><linearGradient id="kgTail" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffd34d" stop-opacity=".9"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></linearGradient></defs>'
   + '<g class="kstar"><path d="M0 0 L-30 6 L-30 4.6 Z" fill="url(#kgTail)"/><circle r="5" fill="#ffe9a0" opacity=".35" class="kg-glow"/><path d="M0 -3.6 L.9 -.9 L3.6 0 L.9 .9 L0 3.6 L-.9 .9 L-3.6 0 L-.9 -.9 Z" fill="#ffd34d" stroke="#e0a800" stroke-width=".3"/></g>'
@@ -3328,7 +3339,7 @@ function viewSettings() {
       <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen eine Fuchsfamilie, Kinder beim Rodeln, eine Schneeballschlacht und Kinder, die einen Schneemann bauen.', 'Deep-snow conifers in groups along the temperature curves, with a fox family, children sledging, a snowball fight and children building a snowman in between.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Winterwald', 'Winter forest')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-forest="${v}" class="${forestOn === v ? 'on' : ''}" aria-pressed="${forestOn === v}">${t}</button>`).join('')}</div></div>
-    <div class="set-row"><b>🎺 ${tr('Neujahrsanblasen', 'New Year brass band')}<small>${tr('Kleine Blasmusik mit Trompeten, Flügelhorn und Tuba auf der Temperaturkurve; antippen – sie spielen.', 'Small brass band with trumpets, flugelhorn and tuba on the temperature curve; tap – they play.')}</small></b>
+    <div class="set-row"><b>🎺 ${tr('Neujahrsanblasen', 'New Year brass band')}<small>${tr('Kleine Blasmusik mit Trompeten, Flügelhorn und Tuba marschiert entlang der Temperaturkurve; antippen – sie bleiben stehen und spielen.', 'Small brass band with trumpets, flugelhorn and tuba marches along the temperature curve; tap – they stop and play.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Neujahrsanblasen', 'New Year brass band')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-nb="${v}" class="${nbOn === v ? 'on' : ''}" aria-pressed="${nbOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👑 ${tr('Heilige Drei Könige', 'Three Kings')}<small>${tr('Reiten auf Kamelen mit Gold, Weihrauch und Myrrhe entlang der Temperaturkurve, der Stern von Betlehem voraus.', 'Ride camels with gold, frankincense and myrrh along the temperature curve, the Star of Bethlehem ahead.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Heilige Drei Könige', 'Three Kings')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-kings="${v}" class="${kingsOn === v ? 'on' : ''}" aria-pressed="${kingsOn === v}">${t}</button>`).join('')}</div></div>
