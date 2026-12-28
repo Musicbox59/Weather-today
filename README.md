@@ -35,6 +35,34 @@ Einfache Wetter-App als **eine einzige HTML-Datei** (`index.html`) – ohne Anme
 - **Niederschlagsradar**: in Deutschland automatisch das DWD-Radar (1 km), weltweit RainViewer – umschaltbar; animierte 2D-Karte (ca. letzte 2 Stunden + Kurzfrist-Prognose, falls verfügbar) mit Markierung der aktuellen Position, Zeitleiste und Play/Pause
 - Darstellung angelehnt an klassische Wetterportale: Symbole, rote Höchst-/blaue Tiefstwerte, Temperaturkurven, Regenwahrscheinlichkeit
 
+
+### 🗓️ Brauchtum im Jahreskreis
+Nach der Übersicht „Brauchtümer in Österreich im Jahreskreis“. Im Modus **Nach Jahreszeit** (Standard) erscheinen Figuren und Szenen nur in ihrem Zeitraum auf den Temperaturkurven („Stündlich“ und „7 Tage“); darunter zeigt ein Hinweis „Brauchtum jetzt“, was gerade läuft, und öffnet die Übersicht nach Jahreszeiten mit Erklärung, Region und „Auf der Kurve zeigen“ (Vorschau).
+
+| Brauch | Zeitraum | Darstellung (antippen) |
+|---|---|---|
+| Raunächte & Perchtenlauf | 21. Dez. – 6. Jän. | Räucherer und Perchten (schwere Glocken) |
+| Sternsinger / Heilige Drei Könige | 27. Dez. – 6. Jän. | Könige auf Kamelen |
+| Neujahrsanblasen | 27. Dez. – 6. Jän. | Blasmusik mit Jodler |
+| Glöcklerlauf | 2. – 6. Jän. | weiße Glöckler mit leuchtenden Kappen (Schellen) |
+| Aperschnalzen | 7. Jän. – Faschingsdienstag | drei Schnalzer mit Peitschen (Knall im Takt) |
+| Fasching | 3 Wochen bis Faschingsdienstag | Ausseer Flinserl und Ebenseer Fetzen (Tröten, Konfetti) |
+| Palmsonntag | Palmsonntag – Mittwoch | Kinder mit Palmbuschen (Kirchenglocken) |
+| Ratschen | Gründonnerstag – Karsamstag | Kinder mit Ratschen |
+| Osterfeuer & Eierpecken | Karsamstag – Weißer Sonntag | Feuer, bunte Eier (Knistern) |
+| Maibaum | 28. April – 31. Mai | geschmückter Maibaum (Jodler) |
+| Narzissenfest | 20. Mai – 2. Juni | Narzissenfigur (Blasmusik) |
+| Sonnwendfeuer | 18. – 26. Juni | Bergfeuer an den höchsten Stellen der Kurve |
+| Fronleichnam | um Fronleichnam | Prozession mit Kreuz, Fahnen, Blumenmädchen |
+| Samsonumzug | Juli – August | Riese Samson mit Musikanten |
+| Kräuterweihe | 8. – 16. August | Frauen mit Kräuterbuschen |
+| Almabtrieb | 10. Sept. – 12. Okt. | aufgekranzte Kühe mit Senner (Glocken, Muhen) |
+| Erntedank | 20. Sept. – 20. Okt. | Erntekrone |
+| Martini | 5. – 12. November | Laternenkinder (Glockenspiel) |
+| Nikolaus & Krampus, Adventmärkte, Weihnachtsschlitten, Winterfreuden | 25. Nov. – 6. Dez., Advent, 1. – 26. Dez., Dez. – Feb. | bisherige Figuren |
+
+Ostern, Fasching und Fronleichnam werden jedes Jahr nach der Osterformel berechnet. Einstellungen → „Brauchtum im Jahreskreis“: *Nach Jahreszeit* oder *Alle zeigen*, dazu ein Schalter je Brauch; die Schalter unter „Figuren“ gelten weiterhin.
+
 ## Datenquellen (kostenlos & seriös)
 | Zweck | Dienst |
 |---|---|
