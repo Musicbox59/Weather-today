@@ -427,6 +427,11 @@
   svg.chart .gift{pointer-events:none}
   svg.chart .walker{transition:opacity .2s}
   svg.chart .kings{pointer-events:none}
+  svg.chart .nb{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  svg.chart .nb:focus{outline:none}
+  svg.chart .nb-note{font:700 7px system-ui,sans-serif;stroke:none;animation:nbNote 1.4s ease-out forwards}
+  @keyframes nbNote{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(5px,-14px)}}
+  @media (prefers-reduced-motion:reduce){svg.chart .nb-note{animation:none;opacity:.8}}
   svg.chart .king{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
   svg.chart .king:focus{outline:none}
   svg.chart .king .cmouth{display:none}
@@ -1435,14 +1440,15 @@ function dayCard(i, open) {
 /* Linien-Diagramm über Spalten fester Breite */
 function chart(series, n, colW, h) {
   const all = series.flatMap(s => s.v).filter(v => v != null);
-  const extra = (forestOn || marketOn || kingsOn) && n > 1 ? 22 : 0; h += extra;          // Platz für die Bäume über der Kurve
+  const extra = (forestOn || marketOn || kingsOn || nbOn) && n > 1 ? 22 : 0; h += extra;          // Platz für die Bäume über der Kurve
   const lo = Math.min(...all), hi = Math.max(...all), span = Math.max(hi - lo, 1), top = 24 + extra, bot = 22;
   const y = v => top + (h - top - bot) * (1 - (v - lo) / span);
   let out = '';
   const ptsAll = series.map(s => s.v.map((v, i) => v == null ? null : [i * colW + colW / 2, y(v)]).filter(Boolean));
   const sbf = forestOn && n > 1 ? sbfPick(ptsAll) : null;      // Platz für die Schneeballschlacht
   const smp = forestOn && n > 1 ? smPick(ptsAll, sbf) : null;  // Platz für den Schneemann
-  if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n, sbf, smp);
+  const nbp = nbOn && n > 1 ? nbPick(ptsAll, sbf, smp) : null;   // Platz für die Neujahrsbläser
+  if (forestOn && n > 1) out += forestHTML(ptsAll, colW, n, sbf, smp, nbp);
   if (marketOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
@@ -1458,6 +1464,7 @@ function chart(series, n, colW, h) {
   if (forestOn && n > 1) out += crittersHTML(ptsAll, colW, n);
   if (sbf) out += sbfHTML(ptsAll, sbf);
   if (smp) out += smHTML(ptsAll, smp);
+  if (nbp) out += nbHTML(ptsAll, nbp);
   if (procOn && n > 1) out += `<g class="proc">${PROC_HTML()}</g>`;
   if (kingsOn && n > 1) out += `<g class="kings" aria-hidden="true">${KINGS_HTML()}</g>`;
   if (sleighOn && n > 1) out += `<g class="sleigh" role="button" aria-label="${tr('Rentierschlitten antippen', 'Tap the reindeer sleigh')}" style="opacity:0"><g transform="translate(0 -7) scale(-.92 .92)">${SLEIGH_SVG}<rect x="-40" y="-24" width="80" height="34" fill="transparent"/></g></g>`;
@@ -1695,7 +1702,7 @@ function snowTree(x, yb, h, dark) {
   });
   return t + '</g>';
 }
-function forestHTML(ptsAll, colW, n, sbf, smp) {
+function forestHTML(ptsAll, colW, n, sbf, smp, nbp) {
   let out = '<g class="forest" aria-hidden="true">';
   ptsAll.forEach((pts, si) => {
     if (pts.length < 2) return;
@@ -1705,6 +1712,7 @@ function forestHTML(ptsAll, colW, n, sbf, smp) {
       if (R() < 0.3) continue;
       if (marketOn && si === 0 && marketGap(i, pts.length)) continue;
       if (sbf && sbf.si === si && Math.abs(sbf.i - i) <= 1) continue;
+      if (nbp && nbp.si === si && Math.abs(nbp.i - i) <= 0) continue;   // Neujahrsbläser
       if (smp && smp.si === si && Math.abs(smp.i - i) <= 1) continue;   // Schneemann   // Schneeballschlacht          // hier steht ein Marktstand
       const mid = (pts[i][0] + pts[i + 1][0]) / 2, room = (pts[i + 1][0] - pts[i][0]) / 2 - 13;
       const cnt = 2 + Math.floor(R() * 3), trees = [];
@@ -1883,6 +1891,89 @@ function critterFrame(now, dt, still) {
   return running;
 }
 
+/* ---------- Neujahrsanblasen: kleine Blasmusik (2 Trompeten, Flügelhorn, Tuba); antippen = Musik ---------- */
+let nbOn = store.get('nbOn', true);
+function nbPick(ptsAll, sbf, smp) {
+  const si = 0, pts = ptsAll[si];
+  if (!pts || pts.length < 4) return null;
+  let best = null;
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (marketOn && marketGap(i, pts.length)) continue;
+    if (smp && smp.si === si && Math.abs(smp.i - i) < 2) continue;
+    if (sbf && sbf.si === si && Math.abs(sbf.i - i) < 2) continue;
+    const flat = Math.abs(pts[i + 1][1] - pts[i][1]) + Math.abs(i - 1.5) * 0.8;   // flach und gleich am Anfang sichtbar
+    if (!best || flat < best.flat) best = { si, i, flat };
+  }
+  return best;
+}
+const NB_INS = {
+  trp: '<path d="M2.6 -16.8 H9.2" stroke="#e0b030" stroke-width="1"/><path d="M8.9 -16.8 L11.8 -18.5 V-15.1 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".3"/>'
+    + '<path d="M4.6 -16.8 v1.5 h3.8 v-1.5" stroke="#e0b030" stroke-width=".6" fill="none"/><path d="M5.3 -17.9 v1.1 M6.1 -17.9 v1.1 M6.9 -17.9 v1.1" stroke="#b8860b" stroke-width=".5"/><circle cx="6" cy="-16" r=".8" fill="#f2c9a0"/>',
+  flg: '<path d="M2.6 -16.8 H8.6" stroke="#e0b030" stroke-width="1.1"/><path d="M8.3 -16.8 L12.4 -19.6 V-14 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".3"/>'
+    + '<path d="M4.2 -16.8 q0 2 2 2 h1.6" stroke="#e0b030" stroke-width=".7" fill="none"/><path d="M5.4 -17.9 v1.1 M6.2 -17.9 v1.1" stroke="#b8860b" stroke-width=".5"/><circle cx="5.8" cy="-16" r=".8" fill="#f2c9a0"/>',
+  tuba: '<path d="M2.6 -16.6 L3.8 -14.2" stroke="#e0b030" stroke-width=".7"/><ellipse cx="4" cy="-10.6" rx="2.8" ry="3.8" fill="#f2c230" stroke="#b8860b" stroke-width=".3"/>'
+    + '<path d="M3.4 -13.8 L1.8 -21.4 H7.2 L5.2 -13.8 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".3"/><ellipse cx="4.5" cy="-21.4" rx="2.7" ry=".7" fill="#b8860b"/><circle cx="5.4" cy="-11.6" r=".85" fill="#f2c9a0"/>'
+};
+const NB_MAN = (coat, ins) => `<path d="M-1 -6 L-1.6 0 M1.2 -6 L1.8 0" stroke="#2b2b2b" stroke-width="1.8" stroke-linecap="round"/>`
+  + `<path d="M-2.6 -6 Q-3 -14.6 0.3 -15.1 Q3.4 -14.6 3 -6 Z" fill="${coat}"/><path d="M0.3 -14.6 V-6.4" stroke="rgba(0,0,0,.25)" stroke-width=".4"/>`
+  + `<circle cx="0.4" cy="-17.4" r="2.4" fill="#f2c9a0"/><circle cx="1.5" cy="-17.8" r=".33" fill="#222"/>`
+  + `<path d="M-2.4 -18.7 Q-2.2 -21.6 0.4 -21.6 Q3 -21.6 3 -18.7 Z" fill="#2f4a2a"/><rect x="-3.6" y="-19" width="8" height=".9" rx=".3" fill="#2f4a2a"/><path d="M-2 -20.4 l-1.3 -3.2 l.7 -.1 l.9 3" fill="#7a6a58"/>`
+  + `<g class="ins" ${ins === 'tuba' ? '' : 'transform="rotate(38 2.6 -16.8)"'}><path d="M0.6 -13 Q3 -13.6 ${ins === 'tuba' ? '5 -12' : '5.4 -15.8'}" stroke="${coat}" stroke-width="1.6" stroke-linecap="round" fill="none"/>${NB_INS[ins]}</g>`;
+function nbHTML(ptsAll, nbp) {
+  const pts = ptsAll[nbp.si], xm = (pts[nbp.i][0] + pts[nbp.i + 1][0]) / 2;
+  const band = [['trp', '#3f5a3a'], ['trp', '#2c3e50'], ['flg', '#5a3a2a'], ['tuba', '#3f5a3a']];
+  return `<g class="nb" role="button" aria-label="${tr('Neujahrsanblasen – antippen für Musik', 'New Year brass – tap for music')}">`
+    + band.map(([ins, coat], k) => { const x = xm - 18 + k * 12, y = yOn(pts, x) + 0.6; return `<g class="nbm" data-ins="${ins}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1.15)">${NB_MAN(coat, ins)}</g>`; }).join('')
+    + `<rect x="${(xm - 24).toFixed(1)}" y="${(yOn(pts, xm) - 30).toFixed(1)}" width="50" height="32" fill="transparent"/><g class="nbnotes"></g></g>`;
+}
+const nbState = new WeakMap();
+function nbFrame(now, dt, still) {
+  let running = false;
+  document.querySelectorAll('svg.chart .nb').forEach(g => {
+    const S = nbState.get(g); if (!S || now > S.until) { if (S && S.on) { S.on = false; nbPose(g, false, 0); } return; }
+    running = true;
+    const beat = (now - S.t0) / (60000 / NB_BPM);
+    nbPose(g, true, still ? 0 : Math.sin(beat * Math.PI) * 2.5);
+    if (!still && now > S.nextNote) {          // Noten steigen aus den Schalltrichtern
+      S.nextNote = now + 280 + Math.random() * 200;
+      const ms = [...g.querySelectorAll('.nbm')], m = ms[Math.floor(Math.random() * ms.length)], bb = m.getBBox(), tf = m.getAttribute('transform');
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      const mx = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(tf);
+      t.textContent = Math.random() < 0.5 ? '♪' : '♫'; t.setAttribute('class', 'nb-note');
+      t.setAttribute('x', (+mx[1] + (m.dataset.ins === 'tuba' ? 5 : 13)).toFixed(1)); t.setAttribute('y', (+mx[2] - (m.dataset.ins === 'tuba' ? 26 : 21)).toFixed(1));
+      t.setAttribute('fill', ['#d4a52a', '#c62a20', '#1e6fd9'][Math.floor(Math.random() * 3)]);
+      g.querySelector('.nbnotes').appendChild(t); setTimeout(() => t.remove(), 1500);
+    }
+  });
+  return running;
+}
+function nbPose(g, playing, sway) {
+  g.querySelectorAll('.nbm').forEach((m, k) => {
+    const ins = m.querySelector('.ins'), body = m;
+    if (m.dataset.ins !== 'tuba') ins.setAttribute('transform', playing ? `rotate(${(-12 + (k % 2 ? sway : -sway)).toFixed(1)} 2.6 -16.8)` : 'rotate(38 2.6 -16.8)');
+    const base = body.getAttribute('transform').replace(/ rotate\([^)]*\)/, '');
+    body.setAttribute('transform', playing ? `${base} rotate(${(k % 2 ? -sway : sway) * 0.5} 0 0)` : base);
+  });
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest && e.target.closest('svg.chart .nb'); if (!g) return;
+  e.stopPropagation(); e.preventDefault();
+  const now = performance.now(), S = nbState.get(g);
+  if (S && S.on && now < S.until) { S.until = 0; sleighSfx.brassStop(); startSleighs(); return; }       // nochmal tippen = aufhören
+  if (!sleighSnd) toast(tr('Geräusche sind ausgeschaltet (Einstellungen → Figuren).', 'Sounds are switched off (Settings → Characters).'));
+  const ms = sleighSfx.brass() || NB_LEN_MS;
+  nbState.set(g, { on: true, t0: now, until: now + ms, nextNote: now + 200 });
+  startSleighs();
+}, true);
+
+/* Musik: eigene kleine Festmelodie in B-Dur für 2 Trompeten, Flügelhorn und Tuba (MIDI-Tonhöhe, Dauer in Schlägen) */
+const NB_BPM = 112;
+const NB_MEL = [[70, .5], [74, .5], [77, 1], [77, .5], [79, .5], [77, 1], [75, .5], [74, .5], [72, 1], [70, 2],
+  [72, 1], [74, 1], [75, 1], [77, 1], [79, 1.5], [77, .5], [75, 1], [74, 1], [72, 1], [77, 1], [74, 1.5], [72, .5], [70, 3]];
+const NB_THIRD = { 70: 67, 72: 69, 74: 70, 75: 72, 77: 74, 79: 75, 81: 77, 82: 79 };
+const NB_BASS = [[46, 2], [51, 2], [41, 2], [46, 2], [41, 2], [46, 2], [51, 2], [46, 2], [41, 2], [46, 1], [41, 1], [46, 3]];
+const NB_LEN_MS = NB_MEL.reduce((a, n) => a + n[1], 0) * 60000 / NB_BPM + 600;
+
 /* ---------- Heilige Drei Könige: reiten auf Kamelen entlang der Temperaturkurve, der Stern von Betlehem voraus ---------- */
 let kingsOn = store.get('kingsOn', true);
 const KING_SVG = ['<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#c62a20"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#7a1f9a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#7a1f9a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#f2c230" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#7a1f9a" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="-31.6" width="3.4" height="2.6" rx=".3" fill="#f2c230" stroke="#8a6410" stroke-width=".3"/><path d="M5.2 -30.4 h3.4" stroke="#8a6410" stroke-width=".3"/><circle cx="0.6" cy="-39" r="2.7" fill="#f2c9a0"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#f4f4f4"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#1e6fd9"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#1b8a4a"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#1b8a4a"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#c62a20" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#1b8a4a" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 -29 h2.6 l-.4 -2.4 h-1.8 Z" fill="#c0c6cc" stroke="#7a8086" stroke-width=".3"/><path class="kg-smoke" d="M6.9 -31.6 q-.8 -1.2 0 -2.4 q.8 -1.1 0 -2.2" stroke="#e8eaee" stroke-width=".5" fill="none"/><circle cx="0.6" cy="-39" r="2.7" fill="#d9a06b"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>', '<g class="la" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-9.6 0 M-5 -14 L-3.8 0 M6 -14 L4.8 0 M9 -14 L10.6 0"/></g><g class="lb" stroke="#9c7646" stroke-width="1.7" stroke-linecap="round"><path d="M-8 -14 L-6.6 0 M-5 -14 L-6.2 0 M6 -14 L7.4 0 M9 -14 L8 0"/></g><path d="M-12 -18.5 q-3.4 2 -2.2 7.5" stroke="#a7834f" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-17" rx="11.5" ry="5.2" fill="#c9a06a"/><path d="M-8.5 -20 Q-2 -31.5 5.5 -20 Z" fill="#c9a06a"/><g class="chead"><path d="M8 -19.5 Q13.5 -22 14.2 -30.5 L17.4 -30.5 Q16.6 -22 11.4 -14.8 Z" fill="#c9a06a"/><ellipse cx="18" cy="-31.2" rx="3.9" ry="2.1" fill="#c9a06a"/><path d="M15.2 -32.6 l-.6 -1.8 1.6 1" fill="#b08850"/><circle cx="18.4" cy="-31.9" r=".45" fill="#2b1a0e"/><path d="M21.6 -30.6 q.4 .5 0 .9" stroke="#7a5a32" stroke-width=".4" fill="none"/><path class="cmouth" d="M21.2 -30.4 L24.2 -31.6 L23.6 -29 Z" fill="#5a1a10"/></g><path d="M-9.4 -20.6 Q-2 -26.6 6.4 -20.6 L5.4 -15.6 L-8.4 -15.6 Z" fill="#e3a008"/><path d="M-8.4 -15.6 L5.4 -15.6" stroke="#f2c230" stroke-width=".9" stroke-dasharray="1 .8"/><path d="M-1.6 -25.4 Q-3.2 -30.6 -2 -36 Q1.2 -37.6 3.4 -35.6 Q4.2 -30.4 3.2 -25.4 Z" fill="#c62a20"/><path d="M-1 -26 L0.6 -19.2 L2.8 -19.4 L2.4 -26 Z" fill="#c62a20"/><path d="M-2.6 -35 Q-6.4 -30 -5.4 -24.6 L-2 -25.4 Z" fill="#1e6fd9" opacity=".85"/><path d="M1.6 -32 L6 -29.4" stroke="#c62a20" stroke-width="1.7" stroke-linecap="round"/><path d="M6 -29 q-.6 -1.6 .4 -2.8 h1.6 q1 1.2 .4 2.8 Z" fill="#8e44ad" stroke="#5a2370" stroke-width=".3"/><rect x="6.5" y="-32.6" width="1.4" height=".9" fill="#f2c230"/><circle cx="0.6" cy="-39" r="2.7" fill="#7a4a2a"/><circle cx="1.9" cy="-39.4" r=".38" fill="#1a1a1a"/><path d="M-1.1 -38.2 Q-0.6 -34.6 1.4 -34.8 Q3.1 -35.6 3 -38 Q1 -37.2 -1.1 -38.2 Z" fill="#2b1a0e"/><path d="M-2.2 -41 L-2 -44.6 L-0.8 -42.6 L0.6 -45.4 L1.8 -42.6 L3 -44.6 L3.2 -41 Z" fill="#f2c230" stroke="#b8860b" stroke-width=".35"/><circle cx="0.6" cy="-42.2" r=".55" fill="#d6304a"/>'];
@@ -2037,6 +2128,7 @@ function sleighFrame(now) {
   let level = 0, pan = 0, running = false;
   const procRunning = procOn ? procFrame(now, dt, still) : (sleighSfx.krampus(0, 0), false);
   const kingsRunning = kingsOn ? kingsFrame(now, dt, still) : false;
+  const nbRunning = nbOn ? nbFrame(now, dt, still) : false;
   const critRunning = forestOn ? critterFrame(now, dt, still) : false;
   const sbfRunning = forestOn ? sbfFrame(now, dt, still) : false;
   const smRunning = forestOn ? smFrame(now, dt, still) : false;
@@ -2070,10 +2162,10 @@ function sleighFrame(now) {
     return true;
   });
   sleighSfx.update(document.hidden ? 0 : level, pan);
-  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || smRunning || kingsRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
+  if ((running && gs.length && sleighOn) || procRunning || critRunning || sbfRunning || smRunning || kingsRunning || nbRunning || gifts.length) sleighRaf = requestAnimationFrame(sleighFrame);
   else { sleighSfx.update(0, 0); sleighSfx.krampus(0, 0); }
 }
-function startSleighs() { if (!sleighRaf && (sleighOn || procOn || forestOn || kingsOn)) { sleighLast = 0; sleighRaf = requestAnimationFrame(sleighFrame); } }
+function startSleighs() { if (!sleighRaf && (sleighOn || procOn || forestOn || kingsOn || nbOn)) { sleighLast = 0; sleighRaf = requestAnimationFrame(sleighFrame); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(sleighRaf); sleighRaf = 0; sleighSfx.update(0, 0); sleighSfx.krampus(0, 0); } else startSleighs(); });
 /* Antippen: Schlitten hält, „Ho, ho, ho!“, Pakete fliegen, dann geht es weiter */
 document.addEventListener('click', e => {
@@ -2090,6 +2182,7 @@ document.addEventListener('click', e => {
 let sleighSnd = store.get('sleighSnd', true);
 const sleighSfx = (() => {
   let C = null, master = null, panner = null, swish = null, bells = [], next = 0, lvl = 0, hoBuf = null, hoLoading = null, bellLoop = null, bellLoading = null;
+  let brassBus = null;
   let kMaster = null, kPanner = null, cow = [], kNext = [0, 0, 0], laughBuf = null, laughLoading = null, cowLoop = null, cowLoading = null;
   /* Kuhglocken der Krampusse: Aufnahme als nahtlose Schleife; zwei Spuren, versetzt und leicht verstimmt, klingen wie mehrere Glocken */
   function loadCow() {
@@ -2204,7 +2297,7 @@ const sleighSfx = (() => {
     return C;
   }
   // Ton ist erst nach einer Berührung erlaubt
-  const unlock = () => { if (!sleighSnd || !(sleighOn || procOn || kingsOn)) return; if (init()) { if (C.state === 'suspended') C.resume(); loadHo(); loadBells(); loadLaugh(); loadCow(); } };
+  const unlock = () => { if (!sleighSnd || !(sleighOn || procOn || kingsOn || nbOn)) return; if (init()) { if (C.state === 'suspended') C.resume(); loadHo(); loadBells(); loadLaugh(); loadCow(); } };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
   function stride(t) {
     const hits = bellLoop ? 0 : 2 + Math.floor(Math.random() * 3);
@@ -2249,6 +2342,48 @@ const sleighSfx = (() => {
       return (p[1] - p[0]) / rate * 1000;
     },
     // Dromedar brüllt zweimal: tiefes, gurgelndes Röhren (Sägezahn mit Tonhöhenbogen, Gurgel-Modulation, Formanten, Atemrauschen)
+    // Neujahrsanblasen: Blechbläser-Satz (Sägezahn mit „aufgehendem“ Filter wie beim Anblasen, Vibrato, etwas Hall)
+    brass() {
+      if (!sleighSnd || !init()) return 0;
+      if (C.state === 'suspended') C.resume();
+      if (brassBus) { try { brassBus.gain.cancelScheduledValues(0); brassBus.gain.value = 0; } catch (e) {} }
+      const bus = C.createGain(); bus.gain.value = 0.5; brassBus = bus;
+      const lim = C.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.005; lim.release.value = 0.15; lim.connect(C.destination);
+      // kurzer Hall aus abklingendem Rauschen
+      const ir = C.createBuffer(2, Math.floor(C.sampleRate * 1.3), C.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+      const conv = C.createConvolver(); conv.buffer = ir; const wet = C.createGain(); wet.gain.value = 0.22;
+      bus.connect(lim); bus.connect(conv).connect(wet).connect(lim);
+      const spb = 60 / NB_BPM, t0 = C.currentTime + 0.08, mf = m => 440 * Math.pow(2, (m - 69) / 12);
+      const note = (m, t, dur, kind) => {
+        const f = mf(m), g = C.createGain(), lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = kind === 'tuba' ? 0.7 : 1.4;
+        const peak = kind === 'trp' ? 0.17 : kind === 'flg' ? 0.11 : 0.26, sus = peak * 0.75, end = t + dur * 0.93;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.035); g.gain.linearRampToValueAtTime(sus, t + 0.16);
+        g.gain.setValueAtTime(sus, end - 0.02); g.gain.linearRampToValueAtTime(0, end + 0.07);
+        const top = kind === 'tuba' ? Math.min(900, f * 5) : kind === 'flg' ? f * 3.2 : f * 6.5;
+        lp.frequency.setValueAtTime(f * 1.3, t); lp.frequency.exponentialRampToValueAtTime(top, t + 0.06); lp.frequency.exponentialRampToValueAtTime(top * 0.7, t + 0.25);
+        lp.connect(g).connect(bus);
+        const vib = C.createOscillator(), vg = C.createGain(); vib.frequency.value = 5.4; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(kind === 'tuba' ? 0 : f * 0.006, t + 0.35);
+        vib.connect(vg);
+        [-4, 4].forEach(cents => {
+          const o = C.createOscillator(); o.type = kind === 'flg' ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
+          vg.connect(o.frequency); o.connect(lp); o.start(t); o.stop(end + 0.1);
+        });
+        if (kind === 'flg') { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const og = C.createGain(); og.gain.value = 0.35; o.connect(og).connect(lp); o.start(t); o.stop(end + 0.1); }
+        vib.start(t); vib.stop(end + 0.1);
+      };
+      let b = 0;
+      NB_MEL.forEach(([m, d]) => {
+        const t = t0 + b * spb, last = m === 70 && d >= 3;
+        note(m, t, d * spb, 'trp');
+        note(last ? 62 : NB_THIRD[m] || m - 4, t, d * spb, 'trp');
+        note(m - 12, t, d * spb, 'flg');
+        b += d;
+      });
+      b = 0; NB_BASS.forEach(([m, d]) => { note(m, t0 + b * spb, d * spb, 'tuba'); b += d; });
+      return NB_LEN_MS;
+    },
+    brassStop() { if (brassBus) { const t = C.currentTime; brassBus.gain.cancelScheduledValues(t); brassBus.gain.setValueAtTime(brassBus.gain.value, t); brassBus.gain.linearRampToValueAtTime(0, t + 0.25); brassBus = null; } },
     camel() {
       if (!sleighSnd || !init()) return;
       if (C.state === 'suspended') C.resume();
@@ -3171,6 +3306,8 @@ function viewSettings() {
       <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen eine Fuchsfamilie, Kinder beim Rodeln, eine Schneeballschlacht und Kinder, die einen Schneemann bauen.', 'Deep-snow conifers in groups along the temperature curves, with a fox family, children sledging, a snowball fight and children building a snowman in between.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Winterwald', 'Winter forest')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-forest="${v}" class="${forestOn === v ? 'on' : ''}" aria-pressed="${forestOn === v}">${t}</button>`).join('')}</div></div>
+    <div class="set-row"><b>🎺 ${tr('Neujahrsanblasen', 'New Year brass band')}<small>${tr('Kleine Blasmusik mit Trompeten, Flügelhorn und Tuba auf der Temperaturkurve; antippen – sie spielen.', 'Small brass band with trumpets, flugelhorn and tuba on the temperature curve; tap – they play.')}</small></b>
+      <div class="opts" role="group" aria-label="${tr('Neujahrsanblasen', 'New Year brass band')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-nb="${v}" class="${nbOn === v ? 'on' : ''}" aria-pressed="${nbOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👑 ${tr('Heilige Drei Könige', 'Three Kings')}<small>${tr('Reiten auf Kamelen mit Gold, Weihrauch und Myrrhe entlang der Temperaturkurve, der Stern von Betlehem voraus.', 'Ride camels with gold, frankincense and myrrh along the temperature curve, the Star of Bethlehem ahead.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Heilige Drei Könige', 'Three Kings')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-kings="${v}" class="${kingsOn === v ? 'on' : ''}" aria-pressed="${kingsOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>👹 ${tr('Nikolaus & Krampus', 'St Nicholas & Krampus')}<small>${tr('Wandern entlang der Temperaturkurve; Krampus antippen – er dreht sich um, wird riesig und brummt.', 'Walk along the temperature curve; tap a Krampus – he turns round, grows huge and growls.')}</small></b>
@@ -3203,6 +3340,7 @@ function settingsClick(e) {
   if (b.dataset.wxbgstr) { wxBgStr = b.dataset.wxbgstr; store.set('wxBgStr', wxBgStr); applyWxBg(); render(); return; }
   if (b.dataset.market) { marketOn = b.dataset.market === 'true'; store.set('marketOn', marketOn); render(); return; }
   if (b.dataset.forest) { forestOn = b.dataset.forest === 'true'; store.set('forestOn', forestOn); render(); return; }
+  if (b.dataset.nb) { nbOn = b.dataset.nb === 'true'; store.set('nbOn', nbOn); if (!nbOn) sleighSfx.brassStop(); render(); return; }
   if (b.dataset.kings) { kingsOn = b.dataset.kings === 'true'; store.set('kingsOn', kingsOn); render(); return; }
   if (b.dataset.proc) { procOn = b.dataset.proc === 'true'; store.set('procOn', procOn); if (!procOn) sleighSfx.krampus(0, 0); render(); return; }
   if (b.dataset.sleighsnd) { sleighSnd = b.dataset.sleighsnd === 'true'; store.set('sleighSnd', sleighSnd); if (!sleighSnd) sleighSfx.update(0, 0); render(); return; }
