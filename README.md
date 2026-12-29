@@ -42,7 +42,7 @@ Nach der Übersicht „Brauchtümer in Österreich im Jahreskreis“. Im Modus *
 | Brauch | Zeitraum | Darstellung (antippen) |
 |---|---|---|
 | Raunächte & Perchtenlauf | 21. Dez. – 6. Jän. | Räucherer und Perchten (schwere Glocken) |
-| Heilige Drei Könige auf Kamelen (ersetzen den Weihnachtsschlitten) | 1. Dez. – 6. Jän. | Könige auf Kamelen, im Advent auf der oberen Kurve |
+| Sternsinger / Heilige Drei Könige | 27. Dez. – 6. Jän. | Könige auf Kamelen |
 | Neujahrsanblasen | 27. Dez. – 6. Jän. | Blasmusik mit Jodler |
 | Glöcklerlauf | 2. – 6. Jän. | weiße Glöckler mit leuchtenden Kappen (Schellen) |
 | Aperschnalzen | 7. Jän. – Faschingsdienstag | drei Schnalzer mit Peitschen (Knall im Takt) |
@@ -59,7 +59,7 @@ Nach der Übersicht „Brauchtümer in Österreich im Jahreskreis“. Im Modus *
 | Almabtrieb | 10. Sept. – 12. Okt. | aufgekranzte Kühe mit Senner (Glocken, Muhen) |
 | Erntedank | 20. Sept. – 20. Okt. | Erntekrone |
 | Martini | 5. – 12. November | Laternenkinder (Glockenspiel) |
-| Nikolaus & Krampus, Adventmärkte, Winterfreuden | 25. Nov. – 6. Dez., Advent, Dez. – Feb. | bisherige Figuren |
+| Nikolaus & Krampus, Adventmärkte, Weihnachtsschlitten, Winterfreuden | 25. Nov. – 6. Dez., Advent, 1. – 26. Dez., Dez. – Feb. | bisherige Figuren |
 
 Ostern, Fasching und Fronleichnam werden jedes Jahr nach der Osterformel berechnet. Einstellungen → „Brauchtum im Jahreskreis“: *Nach Jahreszeit* oder *Alle zeigen*, dazu ein Schalter je Brauch; die Schalter unter „Figuren“ gelten weiterhin.
 

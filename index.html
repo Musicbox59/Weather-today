@@ -1481,7 +1481,7 @@ function dayCard(i, open) {
 }
 /* Linien-Diagramm über Spalten fester Breite */
 function chart(series, n, colW, h) {
-  const fOn = cuActive('winter'), mOn = cuActive('advent'), kOn = cuActive('kings'), nOn = cuActive('nb'), sOn = false, pOn = cuActive('krampus');
+  const fOn = cuActive('winter'), mOn = cuActive('advent'), kOn = cuActive('kings'), nOn = cuActive('nb'), sOn = cuActive('sleigh'), pOn = cuActive('krampus');
   const cuOn = n > 1 && CU_DEFS.some(c => !c.legacy && c.kind && cuActive(c.id));
   const all = series.flatMap(s => s.v).filter(v => v != null);
   const extra = (fOn || mOn || kOn || nOn || cuOn) && n > 1 ? (cuOn ? 30 : 22) : 0; h += extra;          // Platz für die Bäume über der Kurve
@@ -1496,7 +1496,7 @@ function chart(series, n, colW, h) {
   if (mOn && n > 1) out += marketHTML(ptsAll);
   series.forEach((s, si) => {
     const pts = ptsAll[si];
-    const trk = [si === 0 && nOn ? 'nb-trk' : '', si === (nOn ? series.length - 1 : 0) && kOn ? 'kg-trk' : '', si === 0 && sOn ? 'sl-trk' : '', pOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', fOn ? 'sc-trk' : '', cuOn && si === 0 ? 'cu-trk0' : '', cuOn && si === series.length - 1 ? 'cu-trk1' : ''].filter(Boolean).join(' ');
+    const trk = [si === 0 && nOn ? 'nb-trk' : '', si === series.length - 1 && kOn ? 'kg-trk' : '', si === 0 && sOn ? 'sl-trk' : '', pOn && si === (series.length > 1 ? 1 : 0) ? 'pr-trk' : '', fOn ? 'sc-trk' : '', cuOn && si === 0 ? 'cu-trk0' : '', cuOn && si === series.length - 1 ? 'cu-trk1' : ''].filter(Boolean).join(' ');
     out += `<polyline ${trk ? `class="${trk}" ` : ''}data-i="${si}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}"/>`;
     s.v.forEach((v, i) => {
       if (v == null) return;
@@ -2414,9 +2414,9 @@ const CU_DEFS = [
     t: ['Bis zum 6. Jänner enden die mystischen Raunächte mit dem Ausräuchern von Haus und Hof; Perchten ziehen lärmend durch die Orte und verabschieden das alte Jahr.', 'The mystical rough nights end on 6 January with smudging house and farm; Perchten roam noisily through the villages, seeing off the old year.'],
     test: d => inMD(d, md(12, 21), md(1, 6)), kind: 'parade', line: 'bottom', speed: 0.016, scale: 1.15,
     figs: () => [CUF.raeucher(), CUF.percht('#3a2a1e'), CUF.percht('#2a2018'), CUF.percht('#4a3424')], gap: 15, tap: { s: 'clank', ms: 3200, hop: 1 } },
-  { id: 'kings', ic: '👑', n: ['Heilige Drei Könige auf Kamelen', 'Three Kings on camels'], when: ['1. Dez. – 6. Jän.', '1 Dec – 6 Jan'], reg: ['Österreichweit', 'All of Austria'],
-    t: ['Caspar, Melchior und Balthasar reiten auf Kamelen dem Stern von Betlehem nach – in der Adventzeit unterwegs, zum Jahreswechsel ziehen die Sternsinger von Haus zu Haus und überbringen Segenswünsche für das neue Jahr.', 'Caspar, Melchior and Balthasar ride their camels following the Star of Bethlehem – on their way through Advent; at the turn of the year the star singers go from house to house bringing blessings for the new year.'],
-    test: d => inMD(d, md(12, 1), md(1, 6)), legacy: 'kingsOn' },
+  { id: 'kings', ic: '👑', n: ['Sternsinger (Heilige Drei Könige)', 'Star singers (Three Kings)'], when: ['27. Dez. – 6. Jän.', '27 Dec – 6 Jan'], reg: ['Österreichweit', 'All of Austria'],
+    t: ['Die Sternsinger ziehen als Heilige Drei Könige von Haus zu Haus und überbringen Segenswünsche für das neue Jahr.', 'The star singers go from house to house as the Three Kings, bringing blessings for the new year.'],
+    test: d => inMD(d, md(12, 27), md(1, 6)), legacy: 'kingsOn' },
   { id: 'nb', ic: '🎺', n: ['Neujahrsanblasen', 'New Year brass'], when: ['27. Dez. – 6. Jän.', '27 Dec – 6 Jan'], reg: ['Österreichweit', 'All of Austria'],
     t: ['Blasmusikkapellen ziehen zum Jahreswechsel von Haus zu Haus und „blasen“ das neue Jahr an.', 'Brass bands go from house to house at the turn of the year and “blow in” the new year.'],
     test: d => inMD(d, md(12, 27), md(1, 6)), legacy: 'nbOn' },
@@ -2481,6 +2481,9 @@ const CU_DEFS = [
   { id: 'advent', ic: '🎄', n: ['Adventmärkte', 'Advent markets'], when: ['1. Adventsonntag – 24. Dezember', '1st Sunday of Advent – 24 December'], reg: ['Österreichweit', 'All of Austria'],
     t: ['Traditionelle Adventmärkte mit Handwerkskunst und Punschständen stimmen auf Weihnachten ein.', 'Traditional Advent markets with handicrafts and punch stands set the mood for Christmas.'],
     test: d => cuDay(d) >= advent1(d.getFullYear()) && inMD(d, md(11, 27), md(12, 24)), legacy: 'marketOn' },
+  { id: 'sleigh', ic: '🛷', n: ['Weihnachtsschlitten', 'Christmas sleigh'], when: ['1. – 26. Dezember', '1 – 26 December'], reg: ['', ''],
+    t: ['Der Rentierschlitten mit dem Weihnachtsmann fährt über die Temperaturkurve.', 'The reindeer sleigh with Santa rides over the temperature curve.'],
+    test: d => inMD(d, md(12, 1), md(12, 26)), legacy: 'sleighOn' },
   { id: 'winter', ic: '⛄', n: ['Winterfreuden', 'Winter fun'], when: ['Dezember – Februar', 'December – February'], reg: ['', ''],
     t: ['Verschneiter Wald, Rodeln, Schneeballschlacht und Schneemannbau.', 'Snowy forest, sledging, a snowball fight and building a snowman.'],
     test: d => inMD(d, md(12, 1), md(2, 29)), legacy: 'forestOn' }
@@ -2590,10 +2593,10 @@ function cuChipHTML() {
 function showCustoms() {
   const L2 = LANG === 'en' ? 1 : 0, d = cuToday();
   const act = cuActiveList(), seasons = [
-    [tr('Winter (Jänner – Februar)', 'Winter (January – February)'), ['raunacht', 'nb', 'gloeckler', 'aper', 'fasching', 'winter']],
+    [tr('Winter (Jänner – Februar)', 'Winter (January – February)'), ['raunacht', 'kings', 'nb', 'gloeckler', 'aper', 'fasching', 'winter']],
     [tr('Frühling (März – Mai)', 'Spring (March – May)'), ['palm', 'ratschen', 'ostern', 'maibaum', 'narzissen']],
     [tr('Sommer (Juni – August)', 'Summer (June – August)'), ['sonnwend', 'fronleichnam', 'samson', 'kraeuter']],
-    [tr('Herbst & Advent (September – Dezember)', 'Autumn & Advent (September – December)'), ['almabtrieb', 'erntedank', 'martini', 'krampus', 'advent', 'kings']]];
+    [tr('Herbst & Advent (September – Dezember)', 'Autumn & Advent (September – December)'), ['almabtrieb', 'erntedank', 'martini', 'krampus', 'advent', 'sleigh']]];
   const row = c => `<div class="cu-row ${c.test(d) ? 'cu-now' : ''}"><div class="h"><b>${c.ic} ${esc(c.n[L2])}</b>${c.test(d) ? `<span class="tag on">${tr('jetzt', 'now')}</span>` : ''}${c.reg[L2] ? `<span class="tag">${esc(c.reg[L2])}</span>` : ''}</div>
     <small>${esc(c.when[L2])}</small><p>${esc(c.t[L2])}</p>${(c.kind || c.legacy) ? `<button class="btn2 cu-prev" data-cu-prev="${c.id}">👁 ${tr('Auf der Kurve zeigen', 'Show on the curve')}</button>` : ''}</div>`;
   $('#cuBox').innerHTML = `<div class="hd"><div><b>🗓️ ${tr('Brauchtum im Jahreskreis', 'Customs through the year')}</b><small>${act.length ? tr('Jetzt auf der Kurve: ', 'On the curve now: ') + act.map(c => c.n[L2]).join(', ') : tr('Zurzeit kein Brauch auf der Kurve', 'No custom on the curve right now')}</small></div>
@@ -3886,6 +3889,8 @@ function viewSettings() {
   <div class="card"><h2>✨ ${tr('Figuren', 'Characters')}</h2>
     <div class="set-row"><b>${tr('Singende Amsel', 'Singing blackbird')}<small>${tr('Fliegt über die Seite, setzt sich auf Balken, Knöpfe und Wolken und singt. Ton über den Lautsprecher-Knopf links unten.', 'Flies around the page, perches on bars, buttons and clouds and sings. Sound via the speaker button at the bottom left.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Amsel', 'Blackbird')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-bird="${v}" class="${birdShown === v ? 'on' : ''}" aria-pressed="${birdShown === v}">${t}</button>`).join('')}</div></div>
+    <div class="set-row"><b>🦌 ${tr('Rentierschlitten', 'Reindeer sleigh')}<small>${tr('Fährt mit dem Weihnachtsmann entlang der Temperaturkurven.', 'Rides with Santa along the temperature curves.')}</small></b>
+      <div class="opts" role="group" aria-label="${tr('Rentierschlitten', 'Reindeer sleigh')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-sleigh="${v}" class="${sleighOn === v ? 'on' : ''}" aria-pressed="${sleighOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🎄 ${tr('Christkindlmarkt', 'Christmas market')}<small>${tr('Stände mit Handwerkskunst (Kerzen, Holzfiguren, Christbaumschmuck) und Punschausschank entlang der Temperaturkurve.', 'Stalls with handicrafts (candles, wooden figures, tree ornaments) and punch stands along the temperature curve.')}</small></b>
       <div class="opts" role="group" aria-label="${tr('Christkindlmarkt', 'Christmas market')}">${[[false, tr('Ausgeblendet', 'Hidden')], [true, tr('Einblenden', 'Show')]].map(([v, t]) => `<button data-market="${v}" class="${marketOn === v ? 'on' : ''}" aria-pressed="${marketOn === v}">${t}</button>`).join('')}</div></div>
     <div class="set-row"><b>🌲 ${tr('Winterwald', 'Winter forest')}<small>${tr('Tief verschneite Nadelbäume in Gruppen entlang der Temperaturkurven, dazwischen eine Fuchsfamilie, Kinder beim Rodeln, eine Schneeballschlacht und Kinder, die einen Schneemann bauen.', 'Deep-snow conifers in groups along the temperature curves, with a fox family, children sledging, a snowball fight and children building a snowman in between.')}</small></b>
